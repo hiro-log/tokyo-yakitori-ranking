@@ -1,0 +1,1870 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>グルメ好きのデータ分析担当@GAFA｜都内カウンター焼鳥ディナー TOP 30 探索ダッシュボード</title>
+  <meta name="description" content="グルメ好きのデータ分析担当@GAFAが、都内625店舗スクリーニングから厳選した備長炭カウンター焼鳥ディナーTOP 30（0.6〜1.2万円）を、食べログ直近600件×Googleマップ3,293件＝計3,893件の二重経験ベイズ・Power Prior補正・6角形能力チャートで可視化したインタラクティブ・ダッシュボード。" />
+  <meta property="og:title" content="グルメ好きのデータ分析担当@GAFA｜都内カウンター焼鳥ディナー TOP 30 探索ダッシュボード" />
+  <meta property="og:description" content="625 Tokyo yakitori venues screened → Top 30 counter omakase spots (¥6k–¥12k) analyzed across 3,893 reviews with Double Empirical Bayes, Power Prior shrinkage, 6-axis hexagon capability profiles, and Pareto frontier." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.bunny.net" crossorigin />
+  <link href="https://fonts.bunny.net/css?family=cinzel:600,700|shippori-mincho-b1:600,700,800|zen-kaku-gothic-new:400,500,700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #110E0C;
+      --bg-elev: #1A1512;
+      --bg-soft: #241D18;
+      --fg: #F5EFE5;
+      --muted: #B9AA98;
+      --gold: #CDAC76;
+      --gold-dim: rgba(205, 172, 118, 0.16);
+      --gold-border: rgba(205, 172, 118, 0.34);
+      --vermilion: #D6533F;
+      --vermilion-soft: rgba(214, 83, 63, 0.18);
+      --vermilion-border: rgba(214, 83, 63, 0.44);
+      --border: rgba(245, 239, 229, 0.12);
+      --ok: #7CC59C;
+      --ok-soft: rgba(124, 197, 156, 0.16);
+      --mid: #7FA8C9;
+      --mid-soft: rgba(127, 168, 201, 0.16);
+      --small: #E0A458;
+      --small-soft: rgba(224, 164, 88, 0.16);
+      --shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+    }
+    [data-theme="light"] {
+      --bg: #F6F1E8;
+      --bg-elev: #FFFFFF;
+      --bg-soft: #EFE7DA;
+      --fg: #1C1613;
+      --muted: #66594C;
+      --gold: #9A7437;
+      --gold-dim: rgba(154, 116, 55, 0.12);
+      --gold-border: rgba(154, 116, 55, 0.36);
+      --vermilion: #A62F1F;
+      --vermilion-soft: rgba(166, 47, 31, 0.11);
+      --vermilion-border: rgba(166, 47, 31, 0.36);
+      --border: rgba(28, 22, 19, 0.12);
+      --ok: #23744D;
+      --ok-soft: rgba(35, 116, 77, 0.12);
+      --mid: #35668F;
+      --mid-soft: rgba(53, 102, 143, 0.12);
+      --small: #A86A1E;
+      --small-soft: rgba(168, 106, 30, 0.14);
+      --shadow: 0 10px 28px rgba(28, 22, 19, 0.08);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      max-width: 100%;
+      overflow-x: clip;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: 'Zen Kaku Gothic New', 'Hiragino Sans', 'Yu Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+    }
+    .serif { font-family: 'Shippori Mincho B1', 'Hiragino Mincho ProN', 'Yu Mincho', Georgia, serif; }
+    .en { font-family: 'Cinzel', Georgia, serif; letter-spacing: 0.08em; }
+    .mono { font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    a { color: var(--gold); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { width: 100%; max-width: 1200px; margin: 0 auto; padding: 24px 16px 64px; }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      padding: 28px 24px 22px;
+      border: 1px solid var(--gold-border);
+      border-radius: 16px;
+      background:
+        radial-gradient(820px 260px at 94% -10%, var(--gold-dim), transparent 65%),
+        radial-gradient(540px 220px at 4% 110%, var(--vermilion-soft), transparent 65%),
+        var(--bg-elev);
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      color: var(--gold);
+      letter-spacing: 0.06em;
+    }
+    .top-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--gold-border);
+      background: var(--gold-dim);
+      font-size: 11px;
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .pill-muted {
+      border-color: var(--border);
+      background: var(--bg-soft);
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .pill-ember {
+      border-color: var(--vermilion-border);
+      background: var(--vermilion-soft);
+      color: var(--vermilion);
+      font-weight: 700;
+    }
+    .theme-btn, .lang-btn, .series-link {
+      cursor: pointer;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-family: inherit;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+    }
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--fg);
+    }
+    .theme-btn:hover { border-color: var(--gold-border); }
+    .lang-btn {
+      border: 1px solid var(--gold-border);
+      background: var(--gold-dim);
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .lang-btn:hover { background: var(--gold); color: #15100C; }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(20px, 3.2vw, 32px);
+      line-height: 1.32;
+      letter-spacing: 0.02em;
+    }
+    .hero-sub {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+      max-width: 920px;
+    }
+    .hero-meta {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .hero-meta strong { color: var(--fg); }
+
+    /* Author Note */
+    .author-note {
+      margin-bottom: 16px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      border: 1px solid var(--gold-border);
+      background: linear-gradient(95deg, var(--vermilion-soft), var(--gold-dim) 48%, transparent), var(--bg-elev);
+      font-size: 13px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      box-shadow: var(--shadow);
+    }
+    .author-cta {
+      cursor: pointer;
+      border: 1px solid var(--vermilion-border);
+      background: var(--vermilion);
+      color: #FFF;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      white-space: nowrap;
+      transition: opacity 0.15s ease;
+    }
+    .author-cta:hover { opacity: 0.9; }
+
+    /* Cards & Grids */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 920px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { .kpi-grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+      max-width: 100%;
+    }
+    .kpi-label { font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+    .kpi-val { font-size: 20px; font-weight: 800; line-height: 1.25; }
+    .kpi-val.gold { color: var(--gold); }
+    .kpi-val.ember { color: var(--vermilion); }
+    .kpi-val.ok { color: var(--ok); }
+    .kpi-note { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+
+    /* Controls */
+    .controls { margin-bottom: 16px; }
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 18px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ctrl-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .ctrl-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.03em;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--fg);
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--gold-border); }
+    .btn.active {
+      background: var(--gold);
+      color: #15100C;
+      border-color: var(--gold);
+      font-weight: 700;
+    }
+    .btn.ember-active {
+      background: var(--vermilion);
+      color: #FFFFFF;
+      border-color: var(--vermilion);
+      font-weight: 700;
+    }
+    .filter-row {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+    }
+    .chip {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--muted);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+    .chip:hover { border-color: var(--gold-border); color: var(--fg); }
+    .chip.active {
+      background: var(--gold-dim);
+      border-color: var(--gold);
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    /* Section Head */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .section-head h2 { margin: 0; font-size: 16px; line-height: 1.35; }
+    .section-head p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+
+    /* Radar Comparison Studio */
+    .radar-studio {
+      margin-bottom: 16px;
+      border: 1px solid var(--gold-border);
+    }
+    .radar-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .radar-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+      gap: 16px;
+      align-items: center;
+    }
+    @media (max-width: 860px) { .radar-grid { grid-template-columns: minmax(0, 1fr); } }
+    .radar-selectors {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 520px) { .radar-selectors { grid-template-columns: 1fr; } }
+    .sel-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .sel-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+    select.store-select {
+      width: 100%;
+      max-width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--fg);
+      font-size: 12.5px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    svg.radar-svg {
+      width: 100%;
+      max-width: 430px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      user-select: none;
+    }
+    .cmp-list {
+      display: grid;
+      gap: 8px;
+    }
+    .cmp-row {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 11px;
+    }
+    .cmp-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 12px;
+      margin-bottom: 5px;
+    }
+    .cmp-bars {
+      display: grid;
+      gap: 4px;
+    }
+    .cmp-bar-line {
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr);
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+    }
+    .cmp-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--bg-elev);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .cmp-fill { height: 100%; border-radius: 999px; }
+    .cmp-takeaway {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--gold-dim);
+      border-left: 3px solid var(--gold);
+      font-size: 12.5px;
+      color: var(--fg);
+    }
+
+    /* Split (Scatter + Detail) */
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.68fr) minmax(0, 1fr);
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .split > *, .kpi-grid > *, .method-grid > *, .radar-grid > * { min-width: 0; max-width: 100%; }
+    @media (max-width: 960px) { .split { grid-template-columns: minmax(0, 1fr); } }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11.5px; color: var(--muted); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 4px; vertical-align: middle; }
+    .svg-wrap { width: 100%; max-width: 100%; overflow: visible; }
+    svg#scatter { width: 100%; max-width: 100%; height: auto; display: block; user-select: none; }
+
+    /* Detail Card */
+    .detail-box { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; overflow-wrap: anywhere; }
+    .detail-rank-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 8px;
+      background: var(--gold);
+      color: #15100C;
+      font-weight: 800;
+      font-size: 12px;
+    }
+    .detail-top-flex {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 128px;
+      gap: 10px;
+      align-items: center;
+    }
+    @media (max-width: 420px) { .detail-top-flex { grid-template-columns: 1fr; } }
+    .detail-title { margin: 4px 0 2px; font-size: 19px; line-height: 1.28; }
+    .detail-sub { margin: 0; font-size: 12px; color: var(--muted); }
+    .stat-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .stat-tile {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      min-width: 0;
+    }
+    .stat-tile .k { font-size: 10.5px; color: var(--muted); }
+    .stat-tile .v { font-size: 17px; font-weight: 800; margin-top: 2px; }
+    .kv-list { display: grid; gap: 5px; font-size: 12px; }
+    .kv { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; border-bottom: 1px dashed var(--border); padding-bottom: 4px; }
+    .kv > :last-child { margin-left: auto; text-align: right; }
+    .kv:last-child { border-bottom: none; }
+    .detail-note {
+      margin: 0;
+      padding-top: 9px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .detail-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* Store Mini-Hexagon Card Grid */
+    .cards-section { margin-bottom: 16px; }
+    .store-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 760px) { .store-cards-grid { grid-template-columns: minmax(0, 1fr); } }
+    .store-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 114px;
+      gap: 10px;
+      align-items: center;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .store-card:hover { border-color: var(--gold-border); }
+    .store-card.selected { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 6%, var(--bg-elev)); }
+    .store-card.is-pick { border-color: var(--vermilion-border); }
+    .sc-main { min-width: 0; }
+    .sc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-bottom: 4px; }
+    .sc-name { font-size: 15.5px; font-weight: 800; line-height: 1.3; }
+    .sc-meta { font-size: 11.5px; color: var(--muted); margin-bottom: 6px; }
+    .sc-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px 10px;
+      font-size: 11.5px;
+      margin-bottom: 6px;
+    }
+    .sc-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+    .sc-radar { width: 114px; height: 104px; display: flex; align-items: center; justify-content: center; }
+    .expand-wrap { text-align: center; margin-top: 12px; }
+
+    /* Tags & Badges */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1.5px 6px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .tag-top10 { background: var(--gold); color: #15100C; }
+    .tag-pareto { background: var(--gold-dim); border: 1px solid var(--gold-border); color: var(--gold); }
+    .tag-pick { background: var(--vermilion-soft); border: 1px solid var(--vermilion-border); color: var(--vermilion); }
+    .tag-visit { background: var(--ok-soft); border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent); color: var(--ok); }
+    .tag-next { background: var(--mid-soft); border: 1px solid color-mix(in srgb, var(--mid) 40%, transparent); color: var(--mid); }
+    .tag-cf { background: var(--small-soft); border: 1px solid color-mix(in srgb, var(--small) 42%, transparent); color: var(--small); }
+    .tag-muted { background: var(--bg-soft); border: 1px solid var(--border); color: var(--muted); }
+
+    /* Table */
+    .table-card { padding: 0; overflow: hidden; margin-bottom: 16px; width: 100%; max-width: 100%; }
+    .table-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .table-head h2 { margin: 0; font-size: 15.5px; }
+    .table-head-right { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .scroll-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--gold-border);
+      background: var(--gold-dim);
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .table-scroll-wrap { position: relative; width: 100%; max-width: 100%; }
+    .table-scroll-wrap::after {
+      content: "";
+      position: absolute;
+      top: 0; right: 0; bottom: 0;
+      width: 34px;
+      pointer-events: none;
+      background: linear-gradient(to left, var(--bg-elev), transparent);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .table-scroll-wrap.has-more::after { opacity: 1; }
+    .table-scroll {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: var(--gold-border) transparent;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.2px; }
+    thead th:first-child, tbody td:first-child { position: sticky; left: 0; z-index: 2; }
+    thead th:first-child { background: var(--bg-soft); z-index: 3; }
+    tbody td:first-child { background: var(--bg-elev); box-shadow: 4px 0 8px -6px rgba(0, 0, 0, 0.25); }
+    tbody tr:hover td:first-child { background: var(--bg-soft); }
+    tbody tr.selected td:first-child { background: color-mix(in srgb, var(--gold) 15%, var(--bg-elev)); }
+    thead th {
+      text-align: left;
+      padding: 10px 11px;
+      background: var(--bg-soft);
+      color: var(--muted);
+      font-weight: 700;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody td {
+      padding: 10px 11px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    tbody tr { cursor: pointer; transition: background 0.12s ease; }
+    tbody tr:hover { background: var(--bg-soft); }
+    tbody tr.selected { background: var(--gold-dim); }
+    tbody tr.cliff-row td { border-top: 2px dashed var(--vermilion-border); }
+    .bar-wrap { display: flex; align-items: center; gap: 6px; }
+    .bar-bg { width: 54px; height: 7px; border-radius: 999px; background: var(--bg-soft); overflow: hidden; }
+    .bar-fg { height: 100%; border-radius: 999px; }
+
+    /* Methodology */
+    .method-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 820px) { .method-grid { grid-template-columns: 1fr; } }
+    .formula {
+      margin: 8px 0;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--bg-soft);
+      border-left: 3px solid var(--gold);
+      font-size: 12px;
+      overflow-x: auto;
+    }
+    .cta-banner {
+      margin-bottom: 16px;
+      padding: 18px 20px;
+      border-radius: 14px;
+      border: 1px solid var(--gold-border);
+      background: linear-gradient(135deg, var(--gold-dim), transparent 70%), var(--bg-elev);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .cta-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--gold);
+      color: #15100C;
+      font-weight: 700;
+      font-size: 12.5px;
+      text-decoration: none;
+    }
+    .cta-btn-outline {
+      background: var(--bg-soft);
+      color: var(--fg);
+      border: 1px solid var(--gold-border);
+    }
+    .cta-btn:hover { opacity: 0.9; text-decoration: none; }
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Mobile polish */
+    @media (max-width: 640px) {
+      .wrap { padding: 14px 12px 48px; }
+      .hero { padding: 18px 14px 16px; border-radius: 14px; }
+      .author-note { padding: 12px 14px; font-size: 12.5px; }
+      .card { padding: 14px; }
+      .table-card { padding: 0; }
+      .table-head { padding: 12px 14px; }
+      .hero h1 { font-size: 19.5px; }
+      .hero-sub { font-size: 12.5px; }
+      .kpi-grid { gap: 10px; }
+      .kpi-val { font-size: 18px; }
+      .store-card { padding: 12px; grid-template-columns: minmax(0, 1fr) 98px; gap: 8px; }
+      .sc-radar { width: 98px; height: 92px; }
+      .sc-name { font-size: 14.5px; }
+      .author-cta { width: 100%; text-align: center; }
+      .cta-banner { padding: 14px; }
+      .cta-btn { width: 100%; justify-content: center; }
+      table { font-size: 11.8px; }
+      thead th, tbody td { padding: 9px 9px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Hero -->
+    <header class="hero">
+      <div class="hero-top">
+        <div class="eyebrow">
+          <span class="en">SERIES #2 · TOKYO YAKITORI · DOUBLE EMPIRICAL BAYES</span>
+          <span class="pill" id="pill-role"></span>
+          <span class="pill pill-muted" id="pill-budget"></span>
+          <span class="pill pill-ember" id="pill-audit"></span>
+        </div>
+        <div class="top-actions">
+          <a class="theme-btn" id="series1-top-link" href="https://hiro-log.github.io/tokyo-sushi-lunch-ranking/" target="_blank" rel="noopener"></a>
+          <button id="lang-toggle" class="lang-btn" type="button">🌐 English</button>
+          <button id="theme-toggle" class="theme-btn" type="button"></button>
+        </div>
+      </div>
+      <h1 class="serif" id="hero-title"></h1>
+      <p class="hero-sub" id="hero-sub"></p>
+      <div class="hero-meta" id="hero-meta"></div>
+    </header>
+
+    <!-- Author's Personal Foodie Note -->
+    <section class="author-note" id="author-note"></section>
+
+    <!-- KPI Grid -->
+    <section class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label" id="kpi1-label"></div>
+        <div class="kpi-val mono" id="kpi1-val"></div>
+        <div class="kpi-note" id="kpi1-note"></div>
+      </div>
+      <div class="card">
+        <div class="kpi-label" id="kpi2-label"></div>
+        <div class="kpi-val mono gold" id="kpi2-val"></div>
+        <div class="kpi-note" id="kpi2-note"></div>
+      </div>
+      <div class="card">
+        <div class="kpi-label" id="kpi3-label"></div>
+        <div class="kpi-val mono ok" id="kpi3-val"></div>
+        <div class="kpi-note" id="kpi3-note"></div>
+      </div>
+      <div class="card">
+        <div class="kpi-label" id="kpi4-label"></div>
+        <div class="kpi-val mono ember" id="kpi4-val"></div>
+        <div class="kpi-note" id="kpi4-note"></div>
+      </div>
+    </section>
+
+    <!-- Interactive Model Controls -->
+    <section class="card controls">
+      <div class="controls-row">
+        <div class="ctrl-group">
+          <div class="ctrl-label" id="preset-label"></div>
+          <div class="btn-row" id="preset-buttons">
+            <button class="btn active" data-preset="standard" type="button" id="btn-preset-standard"></button>
+            <button class="btn" data-preset="craft" type="button" id="btn-preset-craft"></button>
+            <button class="btn" data-preset="value" type="button" id="btn-preset-value"></button>
+          </div>
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label" id="pp-label"></div>
+          <div class="btn-row">
+            <button class="btn ember-active" data-pp="on" type="button" id="btn-pp-on"></button>
+            <button class="btn" data-pp="off" type="button" id="btn-pp-off"></button>
+          </div>
+        </div>
+      </div>
+      <div class="filter-row">
+        <span style="color:var(--muted);font-weight:700;" id="filter-label"></span>
+        <button class="chip active" data-filter="all" type="button" id="f-all"></button>
+        <button class="chip" data-filter="top10" type="button" id="f-top10"></button>
+        <button class="chip" data-filter="pareto" type="button" id="f-pareto"></button>
+        <button class="chip" data-filter="torishiki" type="button" id="f-torishiki"></button>
+        <button class="chip" data-filter="souten" type="button" id="f-souten"></button>
+        <button class="chip" data-filter="under9k" type="button" id="f-under9k"></button>
+        <button class="chip" data-filter="newopen" type="button" id="f-newopen"></button>
+        <button class="chip" data-filter="author" type="button" id="f-author"></button>
+      </div>
+    </section>
+
+    <!-- Flagship #1: 6-Axis Hexagon Capability Comparison Studio -->
+    <section class="card radar-studio" id="radar-studio">
+      <div class="section-head">
+        <div>
+          <h2 class="serif" id="radar-title"></h2>
+          <p id="radar-sub"></p>
+        </div>
+        <span class="pill" id="radar-pill"></span>
+      </div>
+      <div class="radar-presets">
+        <button class="chip active" data-cmp="kurosaki:nakamura" type="button" id="cmp-p1"></button>
+        <button class="chip" data-cmp="toriou:major" type="button" id="cmp-p2"></button>
+        <button class="chip" data-cmp="shuka:enma" type="button" id="cmp-p3"></button>
+        <button class="chip" data-cmp="nishiki:takahashi" type="button" id="cmp-p4"></button>
+      </div>
+      <div class="radar-grid">
+        <div>
+          <div class="radar-selectors">
+            <div class="sel-box">
+              <label class="sel-label" for="sel-a"><span class="swatch" style="background:var(--gold)"></span><span id="lbl-store-a"></span></label>
+              <select id="sel-a" class="store-select"></select>
+            </div>
+            <div class="sel-box">
+              <label class="sel-label" for="sel-b"><span class="swatch" style="background:var(--vermilion)"></span><span id="lbl-store-b"></span></label>
+              <select id="sel-b" class="store-select"></select>
+            </div>
+          </div>
+          <svg id="radar-main" class="radar-svg" viewBox="0 0 420 370" role="img" aria-label="6-Axis Capability Radar Chart"></svg>
+        </div>
+        <div>
+          <div class="cmp-list" id="cmp-breakdown"></div>
+          <div class="cmp-takeaway" id="cmp-takeaway"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Flagship #2: Interactive 2D Position Map + Selected Store Detail Card -->
+    <section class="split">
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h2 class="serif" id="map-title"></h2>
+            <p id="map-sub"></p>
+          </div>
+          <div class="btn-row">
+            <button class="btn active" data-ymode="score" type="button" id="ymode-score"></button>
+            <button class="btn" data-ymode="quality" type="button" id="ymode-quality"></button>
+            <button class="btn" data-ymode="eb" type="button" id="ymode-eb"></button>
+          </div>
+        </div>
+        <div class="legend" id="map-legend" style="margin-bottom:8px;"></div>
+        <div class="svg-wrap">
+          <svg id="scatter" viewBox="0 0 600 410" role="img" aria-label="Tokyo Yakitori Position Map"></svg>
+        </div>
+      </div>
+
+      <div class="card detail-box" id="detail-box"></div>
+    </section>
+
+    <!-- Flagship #3: Mini-Hexagon Store Cards -->
+    <section class="cards-section">
+      <div class="section-head">
+        <div>
+          <h2 class="serif" id="cards-title"></h2>
+          <p id="cards-sub"></p>
+        </div>
+        <span class="mono" style="font-size:12px;color:var(--muted);" id="cards-count"></span>
+      </div>
+      <div class="store-cards-grid" id="store-cards"></div>
+      <div class="expand-wrap" id="expand-wrap"></div>
+    </section>
+
+    <!-- Full 30-Shop Table with Explicit Horizontal Scroll -->
+    <section class="card table-card">
+      <div class="table-head">
+        <h2 class="serif" id="table-title"></h2>
+        <div class="table-head-right">
+          <span class="scroll-hint" id="table-scroll-hint"></span>
+          <span class="mono" style="font-size:12px;color:var(--muted);" id="row-count"></span>
+        </div>
+      </div>
+      <div class="table-scroll-wrap" id="table-scroll-wrap">
+        <div class="table-scroll" id="table-scroll">
+          <table>
+            <thead>
+              <tr id="table-thead-row"></tr>
+            </thead>
+            <tbody id="ranking-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Statistical Methodology & Bias Controls -->
+    <section class="method-grid">
+      <div class="card" id="method-left"></div>
+      <div class="card" id="method-right"></div>
+    </section>
+
+    <!-- CTA Banner -->
+    <section class="cta-banner" id="cta-banner"></section>
+
+    <footer id="footer"></footer>
+  </div>
+
+  <script>
+    const RAW_SHOPS = [{"id":"kurosaki","name":"黒崎","short":"黒崎","nameEn":"Kurosaki","shortEn":"Kurosaki","area":"白金台","areaEn":"Shirokanedai","ward":"港区","wardEn":"Minato","openYr":"2023/10移転","openEn":"Reloc. Oct 2023","lineage":"目黒 鳥しき8年修業・右腕","lineageEn":"Ex-Torishiki (8 yrs, head sous-chef)","lineageGroup":"鳥しき・鳥さわ系","lineageGroupEn":"Torishiki / Torisawa","bird":"伊達鶏・丹波黒鶏","birdEn":"Date-dori & Tanba Kurodori","courseName":"おまかせ極みショート(14〜15品)","courseEn":"Kiwami Short Omakase (14–15 pcs)","priceMin":11000,"priceMax":11000,"priceNote":"税サ込11,000円(限定ショート6,655円有)","priceNoteEn":"¥11,000 tax/svc incl. (¥6,655 early short avail.)","shime":true,"booking":"一休/OMAKASE(新規狙い目)","bookingEn":"Ikkyu / OMAKASE (Accessible)","tabelog":3.32,"google":4.7,"googleCount":51,"k":15,"n":20,"A":29,"C":22,"D":17,"delta":1.0,"cfTier":"normal","mcP10":100.0,"mcP5":100.0,"mcMeanRank":1.2,"authorTag":{"status":"visited","jp":"訪問済（移転前・中目黒時代）","en":"Visited (Pre-relocation)"},"isReviewFiltered":false,"noteJp":"目黒「鳥しき」で8年右腕を務めた名手が白金台へ移転。食べログ総合3.32と移転後の再蓄積途中ながら、直近20件の4.0+比率75%×Googleマップ4.7(51件)の高支持で全30店の総合1位に浮上。実力・穴場・予約の3軸すべてが極めて高水準なパレート最適店。管理人も中目黒時代に訪問済みの実力派。","noteEn":"Led by Torishiki's former right-hand chef of 8 years, relocated to Shirokanedai. While its headline Tabelog score (3.32) is still rebuilding post-move, 75% recent 4.0+ reviews and 4.7 on Google Maps (51 reviews) lift it to #1 overall — Pareto-optimal across craft, hidden-gem upside, and bookability."},{"id":"major","name":"焼鶏 メジャー","short":"メジャー","nameEn":"Yakitori Major","shortEn":"Major","area":"錦糸町","areaEn":"Kinshicho","ward":"墨田区","wardEn":"Sumida","openYr":"2024/08","openEn":"Aug 2024","lineage":"独立イノベーティブ","lineageEn":"Independent Innovative","lineageGroup":"独立・関西進出系","lineageGroupEn":"Independent / Kansai","bird":"信玄鶏×本鮪×蝦夷鹿","birdEn":"Shingen-dori × Bluefin Tuna × Venison","courseName":"焼鶏おまかせコース(全16品)","courseEn":"Yakitori Omakase (16 courses)","priceMin":8800,"priceMax":8800,"priceNote":"税サ込8,800円(17時限定7,800円有)","priceNoteEn":"¥8,800 tax/svc incl. (¥7,800 5pm slot avail.)","shime":true,"booking":"TableCheck/一休(2〜4週間前)","bookingEn":"TableCheck / Ikkyu (2–4 wks)","tabelog":3.53,"google":4.7,"googleCount":145,"k":18,"n":20,"A":24,"C":24,"D":18,"delta":0.55,"cfTier":"cf_mature","mcP10":99.8,"mcP5":92.9,"mcMeanRank":2.5,"authorTag":{"status":"next","jp":"来年訪問予定（Top 2–5）","en":"2027 Target (Top 2–5)"},"isReviewFiltered":false,"noteJp":"直近20件中18件（90%）が4.0以上という全30店トップの直近勢い。2025年初のクラファン実施を踏まえPower Prior（δ=0.55）で保守的に縮小してもなお総合2位・パレート最適を維持。8,800円16品の構成力と予約のしやすさが際立つ2027年最注目候補。","noteEn":"Highest raw recent momentum in the study (18/20 ≥4.0, 90%). Even after conservative Power Prior shrinkage (δ=0.55) accounting for its early-2025 crowdfunding campaign, it holds #2 overall and remains Pareto-optimal — a standout ¥8,800 16-course 2027 visit target."},{"id":"shuka","name":"焼鳥 朱夏","short":"朱夏","nameEn":"Yakitori Shuka","shortEn":"Shuka","area":"根津","areaEn":"Nezu","ward":"文京区","wardEn":"Bunkyo","openYr":"2021/04","openEn":"Apr 2021","lineage":"上野 鳥恵6年修業","lineageEn":"Ex-Torie Ueno (6 yrs)","lineageGroup":"蒼天・鳥恵系","lineageGroupEn":"Souten / Torie","bird":"信玄・媛っこ・黒王・比内地鶏","birdEn":"Shingen, Himekko, Kuroo & Hinai-jidori","courseName":"朱夏コース","courseEn":"Shuka Course","priceMin":8800,"priceMax":8800,"priceNote":"税込8,800円(串8本+パテ+〆／6,600円有)","priceNoteEn":"¥8,800 tax incl. (¥6,600 lighter course avail.)","shime":true,"booking":"TableCheck/食べログ(2〜4週間前)","bookingEn":"TableCheck / Tabelog (2–4 wks)","tabelog":3.45,"google":4.7,"googleCount":59,"k":15,"n":20,"A":26,"C":22,"D":18,"delta":1.0,"cfTier":"normal","mcP10":100.0,"mcP5":90.9,"mcMeanRank":3.6,"authorTag":{"status":"next","jp":"来年訪問予定（Top 2–5）","en":"2027 Target (Top 2–5)"},"isReviewFiltered":false,"noteJp":"上野「鳥恵」で6年研鑽を積んだ大将が根津で構えるカウンター。複数銘柄鶏を部位ごとに使い分ける丁寧な火入れでGoogleマップ4.7(59件)×食べログ直近15/20と両媒体が一致して高評価。食べログ3.45の控えめな総合点とのギャップが光るパレート最適の穴場実力店。","noteEn":"Six-year Torie alumnus in quiet Nezu rotating four heritage breeds by cut. Both Google Maps (4.7, 59 reviews) and recent Tabelog reviews (15/20) strongly outpace its modest 3.45 headline score — a textbook Pareto-optimal hidden gem."},{"id":"enma","name":"焼鳥 炎間","short":"炎間","nameEn":"Yakitori Enma","shortEn":"Enma","area":"西麻布","areaEn":"Nishi-Azabu","ward":"港区","wardEn":"Minato","openYr":"2025/03","openEn":"Mar 2025","lineage":"やきとり阿部直系(鳥しき系)","lineageEn":"Ex-Yakitori Abe (Torishiki lineage)","lineageGroup":"鳥しき・鳥さわ系","lineageGroupEn":"Torishiki / Torisawa","bird":"伊達鶏・高原比内地鶏","birdEn":"Date-dori & Kogen Hinai-jidori","courseName":"おまかせストップ制","courseEn":"Omakase Stop-Style","priceMin":8500,"priceMax":11500,"priceNote":"食事目安8,500〜11,500円(チャージ1,500込)","priceNoteEn":"Est. ¥8,500–¥11,500 (incl. ¥1,500 cover)","shime":false,"booking":"食べログ/一休(深夜2時迄・容易)","bookingEn":"Tabelog / Ikkyu (Open till 2am, easy)","tabelog":3.61,"google":4.7,"googleCount":94,"k":15,"n":20,"A":27,"C":20,"D":18,"delta":1.0,"cfTier":"normal","mcP10":100.0,"mcP5":63.8,"mcMeanRank":5.0,"authorTag":{"status":"next","jp":"来年訪問予定（Top 2–5）","en":"2027 Target (Top 2–5)"},"isReviewFiltered":false,"noteJp":"鳥しき直系「やきとり阿部」の流れを汲み、2025年3月に西麻布で開業。開業1年余りで食べログ3.61・Googleマップ4.7(94件)と急速に支持を集める。深夜2時まで営業しネット予約も取りやすく、実力と予約実用性のバランスが抜群の4位。","noteEn":"Opened March 2025 in Nishi-Azabu from the Torishiki/Yakitori Abe lineage. Rapidly earned 3.61 on Tabelog and 4.7 across 94 Google Maps reviews, with late-night hours (until 2am) and smooth online booking making it a prime #4 overall."},{"id":"fujita","name":"焼鳥 ふじ田","short":"ふじ田","nameEn":"Yakitori Fujita","shortEn":"Fujita","area":"両国","areaEn":"Ryogoku","ward":"墨田区","wardEn":"Sumida","openYr":"2022/09","openEn":"Sep 2022","lineage":"亀戸 鳥さわ×焼肉店","lineageEn":"Ex-Torisawa Kameido × Yakiniku","lineageGroup":"鳥しき・鳥さわ系","lineageGroupEn":"Torishiki / Torisawa","bird":"信玄鶏・水郷赤鶏・和牛","birdEn":"Shingen-dori, Suigo Aka-dori & Wagyu","courseName":"おまかせストップ制","courseEn":"Omakase Stop-Style","priceMin":8000,"priceMax":11000,"priceNote":"食事目安8,000〜11,000円(チャージ1,000込)","priceNoteEn":"Est. ¥8,000–¥11,000 (incl. ¥1,000 cover)","shime":true,"booking":"一休/PayPay(2〜4週間前)","bookingEn":"Ikkyu / PayPay (2–4 wks)","tabelog":3.55,"google":4.7,"googleCount":30,"k":16,"n":20,"A":27,"C":21,"D":16,"delta":1.0,"cfTier":"normal","mcP10":100.0,"mcP5":64.1,"mcMeanRank":4.9,"authorTag":{"status":"next","jp":"来年訪問予定（Top 2–5）","en":"2027 Target (Top 2–5)"},"isReviewFiltered":false,"noteJp":"亀戸「鳥さわ」出身の店主が両国で営むストップ制カウンター。直近20件中16件（80%）が4.0以上と高水準で、実力軸は全30店中6位の79.2。食べログ3.55に対しGoogleマップ4.7(30件)と実食満足度が高く、来年の東東京訪問筆頭候補。","noteEn":"Torisawa Kameido alumnus in Ryogoku serving a classic stop-style omakase. 16/20 (80%) recent 4.0+ reviews and 4.7 on Google Maps drive a top-6 craft quality score (79.2), well ahead of its understated 3.55 headline score."},{"id":"kita","name":"焼鳥 㐂た（KITA）","short":"㐂た","nameEn":"Yakitori KITA","shortEn":"KITA","area":"三宿","areaEn":"Mishuku","ward":"世田谷区","wardEn":"Setagaya","openYr":"2022/07","openEn":"Jul 2022","lineage":"荻窪 酉の15年修業","lineageEn":"Ex-Torino Ogikubo (15 yrs)","lineageGroup":"独立・名匠直系","lineageGroupEn":"Independent / Master Lineage","bird":"信州黄金シャモ・かすみ鴨","birdEn":"Shinshu Ogon Shamo & Kasumi Duck","courseName":"KITAおまかせコース","courseEn":"KITA Omakase Course","priceMin":9900,"priceMax":9900,"priceNote":"税込9,900円(サ・チャージなし・〆付)","priceNoteEn":"¥9,900 tax incl. (no svc/cover, w/ finale)","shime":true,"booking":"食べログ/一休(1〜2ヶ月前)","bookingEn":"Tabelog / Ikkyu (1–2 mos)","tabelog":3.67,"google":4.6,"googleCount":44,"k":17,"n":20,"A":26,"C":23,"D":17,"delta":1.0,"cfTier":"normal","mcP10":99.8,"mcP5":22.7,"mcMeanRank":6.7,"authorTag":{"status":"visited","jp":"訪問済（三宿の実力派）","en":"Visited"},"isReviewFiltered":false,"noteJp":"荻窪の名店「酉の」で15年修業した実力派。直近20件中17件（85%）が4.0以上で、実力軸は79.5（全30店5位）。サ・チャージなしの明朗9,900円で〆まで完結し、三宿エリアの揺るぎない中核店。管理人訪問済み。","noteEn":"Trained for 15 years at Ogikubo's famed Torino. 17/20 (85%) recent 4.0+ reviews and a 79.5 craft quality score (#5 in craft quality), served in a transparent ¥9,900 tax-inclusive course with finale and zero service charge. Already visited by the author."},{"id":"toriou","name":"焼とり 酉鷹","short":"酉鷹","nameEn":"Yakitori Toriou","shortEn":"Toriou","area":"恵比寿","areaEn":"Ebisu","ward":"渋谷区","wardEn":"Shibuya","openYr":"2026/04","openEn":"Apr 2026","lineage":"卸直営×やきとり鶏弘系","lineageEn":"Poultry Wholesaler Direct × Torihiro","lineageGroup":"独立・関西進出系","lineageGroupEn":"Independent / Kansai","bird":"宮崎・黒岩土鶏","birdEn":"Miyazaki Kuroiwa Tsuchidori","courseName":"黒岩土鶏おまかせ(全18品)","courseEn":"Kuroiwa Omakase (18 items)","priceMin":11000,"priceMax":11000,"priceNote":"税サ込11,000円(定番7,700円有)","priceNoteEn":"¥11,000 tax/svc incl. (¥7,700 standard avail.)","shime":true,"booking":"TableCheck/一休(予約容易)","bookingEn":"TableCheck / Ikkyu (Easy)","tabelog":3.09,"google":4.9,"googleCount":64,"k":17,"n":20,"A":23,"C":22,"D":19,"delta":0.25,"cfTier":"cf_early","mcP10":86.7,"mcP5":21.3,"mcMeanRank":8.0,"authorTag":null,"isReviewFiltered":false,"noteJp":"2026年4月開業の新星で、希少な宮崎・黒岩土鶏を卸直営で提供。開業前のクラファン特別リターンによる初期バイアス交絡を考慮し、Power Prior（δ=0.25）で有効標本を保守的に縮小（未補正1位→補正後7位）。予約容易性は全店1位で今後の通常客データ蓄積に注目。","noteEn":"Opened April 2026 with wholesaler-direct Miyazaki Kuroiwa heritage chicken. Because pre-opening crowdfunding perks can lift early ratings, Power Prior shrinkage (δ=0.25) conservatively moderates it from #1 unadjusted to #7 — while maintaining #1 bookability."},{"id":"nakamura","name":"焼鳥なかむら","short":"なかむら","nameEn":"Yakitori Nakamura","shortEn":"Nakamura","area":"虎ノ門","areaEn":"Toranomon","ward":"港区","wardEn":"Minato","openYr":"2024/06","openEn":"Jun 2024","lineage":"とり澤元大将(鳥さわ系)","lineageEn":"Ex-Torisawa Head Chef (Torisawa lineage)","lineageGroup":"鳥しき・鳥さわ系","lineageGroupEn":"Torishiki / Torisawa","bird":"比内地鶏ほか朝挽き丸鶏","birdEn":"Hinai-jidori & Morning-Dressed Whole Bird","courseName":"おまかせコース","courseEn":"Omakase Course","priceMin":12000,"priceMax":12000,"priceNote":"税サ込12,000円(先附+12本+〆)","priceNoteEn":"¥12,000 tax/svc incl. (apps + 12 skewers + finale)","shime":true,"booking":"TableCheck/OMAKASE(早め予約)","bookingEn":"TableCheck / OMAKASE (Book early)","tabelog":3.71,"google":5.0,"googleCount":65,"k":15,"n":20,"A":28,"C":21,"D":15,"delta":1.0,"cfTier":"normal","mcP10":97.5,"mcP5":17.1,"mcMeanRank":7.6,"authorTag":{"status":"favorite","jp":"管理人イチオシ（実力No.1・訪問済）","en":"Author's #1 Pick (Craft #1, Visited)"},"isReviewFiltered":false,"noteJp":"【管理人イチオシ・実力軸81.9 全30店単独No.1】Googleマップ満点5.0（65件・EB 4.80）×食べログ3.71と圧倒的な完成度。すでに知名度と予約競争が高まっている分「穴場度・予約容易性」で減点され総合8位となったが、純粋な実力で選ぶなら迷わず筆頭のパレート最適店。","noteEn":"[Author's #1 Pick · #1 Craft Quality (81.9)] Perfect 5.0 across 65 Google Maps reviews (EB 4.80) alongside 3.71 on Tabelog. Ranks #8 overall only because its established fame and tighter booking lower hidden-gem and ease scores — Pareto-optimal and unbeatable on pure craft."},{"id":"nishiki","name":"焼鳥 にしき","short":"にしき","nameEn":"Yakitori Nishiki","shortEn":"Nishiki","area":"湯島","areaEn":"Yushima","ward":"文京区","wardEn":"Bunkyo","openYr":"2024/05","openEn":"May 2024","lineage":"鳥恵×とりアロマ(蘭奢待系)×日本料理","lineageEn":"Torie × Tori Aroma (Ranjatai) × Washoku","lineageGroup":"蒼天・鳥恵系","lineageGroupEn":"Souten / Torie","bird":"鳥取・鹿野地鶏","birdEn":"Tottori Shikano-jidori","courseName":"おまかせフルコース","courseEn":"Omakase Full Course","priceMin":8800,"priceMax":10000,"priceNote":"税込8,800〜10,000円","priceNoteEn":"¥8,800–¥10,000 tax incl.","shime":true,"booking":"電話/食べログ/AutoReserve(早め計画)","bookingEn":"Phone / Tabelog (Plan ahead)","tabelog":3.68,"google":4.9,"googleCount":34,"k":15,"n":20,"A":29,"C":23,"D":14,"delta":1.0,"cfTier":"normal","mcP10":96.8,"mcP5":13.0,"mcMeanRank":8.0,"authorTag":null,"isReviewFiltered":false,"noteJp":"鳥恵×蘭奢待系×日本料理の系譜が融合し、2026年百名店初選出＆ミシュラン掲載。実力軸は81.5で全30店中2位（Google 4.9・34件）。人気上昇に伴い予約枠が引き締まり総合9位だが、8,800円〜の完成度は都内屈指。","noteEn":"Blends Torie, Ranjatai lineage, and washoku craft; 2026 Tabelog Top 100 & Michelin listed. Ranks #2 in pure craft quality (81.5; Google 4.9 across 34 reviews), placing #9 overall solely due to tighter reservation availability."},{"id":"midori","name":"焼鳥 みどり","short":"みどり","nameEn":"Yakitori Midori","shortEn":"Midori","area":"神保町","areaEn":"Jinbocho","ward":"千代田区","wardEn":"Chiyoda","openYr":"2024/06","openEn":"Jun 2024","lineage":"大塚 蒼天×人形町 江戸路","lineageEn":"Ex-Souten Otsuka × Edoro Ningyocho","lineageGroup":"蒼天・鳥恵系","lineageGroupEn":"Souten / Torie","bird":"ホロホロ鳥・東京しゃも・丹波黒どり","birdEn":"Guinea Fowl, Tokyo Shamo & Tanba Kurodori","courseName":"おまかせフルコース","courseEn":"Omakase Full Course","priceMin":8000,"priceMax":8000,"priceNote":"税込約8,000円(フル・〆付)","priceNoteEn":"Approx. ¥8,000 tax incl. (full w/ finale)","shime":true,"booking":"食べログ/一休(超穴場・容易)","bookingEn":"Tabelog / Ikkyu (Hidden gem, easy)","tabelog":3.22,"google":4.6,"googleCount":56,"k":12,"n":20,"A":27,"C":23,"D":18,"delta":1.0,"cfTier":"normal","mcP10":86.9,"mcP5":14.1,"mcMeanRank":8.4,"authorTag":null,"isReviewFiltered":true,"noteJp":"大塚「蒼天」出身。極短文など情報量の少ない投稿を除いた実訪レビュー基準（12/20）で厳格に再集計しても、Googleマップ4.6(56件)と食べログ総合3.22との大きなギャップ・8,000円フルコースの予約容易性によりTop 10かつパレート最適圏に踏みとどまった注目株。","noteEn":"Souten Otsuka alumnus in Jinbocho. Even after strict review-detail filtering on recent Tabelog posts (12/20 substantive ≥4.0), its strong Google Maps rating (4.6, 56 reviews), easy ¥8,000 booking, and wide upside vs. 3.22 keep it Pareto-optimal in the Top 10."},{"id":"renka","name":"黒さつま鶏 煉火","short":"煉火","nameEn":"Kurosatsuma-dori Renka","shortEn":"Renka","area":"目黒","areaEn":"Meguro","ward":"目黒区","wardEn":"Meguro","openYr":"2024/04","openEn":"Apr 2024","lineage":"やきとり阿部系(鳥かど跡地)","lineageEn":"Yakitori Abe lineage (former Torikado site)","lineageGroup":"鳥しき・鳥さわ系","lineageGroupEn":"Torishiki / Torisawa","bird":"鹿児島・黒さつま鶏","birdEn":"Kagoshima Kurosatsuma-dori","courseName":"おまかせコース","courseEn":"Omakase Course","priceMin":10300,"priceMax":11400,"priceNote":"税込10,300円(8,800+チャージ1,500・〆付)","priceNoteEn":"¥10,300 tax incl. (¥8,800 + ¥1,500 cover, w/ finale)","shime":true,"booking":"一休/OMAKASE(予約現実的)","bookingEn":"Ikkyu / OMAKASE (Realistic)","tabelog":3.68,"google":4.7,"googleCount":80,"k":14,"n":20,"A":27,"C":21,"D":17,"delta":1.0,"cfTier":"normal","mcP10":3.1,"mcP5":0.0,"mcMeanRank":12.1,"authorTag":null,"isReviewFiltered":false,"noteJp":"目黒・鳥かど跡地で鹿児島・黒さつま鶏を焼き上げる鳥しき系譜の精鋭。Googleマップ4.7(80件)と高評価だが、Top 10との間には+2.42ptのスコア断層があり11位次点。","noteEn":"Grills Kagoshima Kurosatsuma chicken at the former Torikado site in Meguro. Earns 4.7 on Google Maps (80 reviews) and finishes #11 just below the +2.42 pt Top 10 gap."},{"id":"sanka","name":"焼鳥 山香","short":"山香","nameEn":"Yakitori Sanka","shortEn":"Sanka","area":"神楽坂","areaEn":"Kagurazaka","ward":"新宿区","wardEn":"Shinjuku","openYr":"2020/04","openEn":"Apr 2020","lineage":"上野 鳥恵(蒼天系)","lineageEn":"Ex-Torie Ueno (Souten lineage)","lineageGroup":"蒼天・鳥恵系","lineageGroupEn":"Souten / Torie","bird":"土佐ジロー・はちきん・会津地鶏","birdEn":"Tosa Jiro, Hachikin & Aizu-jidori","courseName":"焼鳥10種 / 山香コース","courseEn":"10-Skewer / Sanka Course","priceMin":10406,"priceMax":11858,"priceNote":"税サ込10,406〜11,858円(6種7,986円〜)","priceNoteEn":"¥10,406–¥11,858 tax/svc incl. (6-skewer from ¥7,986)","shime":false,"booking":"TableCheck/OMAKASE(2〜4週間前)","bookingEn":"TableCheck / OMAKASE (2–4 wks)","tabelog":3.75,"google":4.4,"googleCount":113,"k":16,"n":20,"A":28,"C":21,"D":16,"delta":1.0,"cfTier":"normal","mcP10":15.8,"mcP5":0.0,"mcMeanRank":11.9,"authorTag":null,"isReviewFiltered":false,"noteJp":"神楽坂の百名店＆ビブグルマン連続掲載店。直近16/20（80%）×実力軸78.9と確かな実力を持つ一方、食べログ3.75とすでに高評価が織り込まれているため穴場軸が控えめとなり12位。","noteEn":"Kagurazaka Top 100 and multi-year Bib Gourmand honoree. Delivers 16/20 recent 4.0+ reviews and 78.9 craft quality, landing #12 because its 3.75 headline score is already well-recognized."},{"id":"kawashima","name":"焼酉 川島","short":"川島","nameEn":"Yakitori Kawashima","shortEn":"Kawashima","area":"麻布十番","areaEn":"Azabu-Juban","ward":"港区","wardEn":"Minato","openYr":"2024/03移転","openEn":"Reloc. Mar 2024","lineage":"焼鳥今井×酉玉神楽坂","lineageEn":"Ex-Yakitori Imai × Toritama Kagurazaka","lineageGroup":"バードランド系","lineageGroupEn":"Bird Land","bird":"宮崎・黒岩土鶏(丸鶏)","birdEn":"Miyazaki Kuroiwa Tsuchidori (whole bird)","courseName":"おまかせストップ制","courseEn":"Omakase Stop-Style","priceMin":8085,"priceMax":10500,"priceNote":"税サ込8,085〜10,500円目安","priceNoteEn":"Est. ¥8,085–¥10,500 tax/svc incl.","shime":false,"booking":"一休/トレタ(2〜4週間前)","bookingEn":"Ikkyu / Toreta (2–4 wks)","tabelog":3.55,"google":4.6,"googleCount":74,"k":13,"n":20,"A":28,"C":20,"D":16,"delta":1.0,"cfTier":"normal","mcP10":1.9,"mcP5":0.0,"mcMeanRank":13.0,"authorTag":null,"isReviewFiltered":false,"noteJp":"焼鳥今井×酉玉の二大系譜を受け継ぎ2024年麻布十番へ移転。宮崎・黒岩土鶏の丸鶏解体とGoogleマップ4.6(74件)の安定感で13位。","noteEn":"Unites Yakitori Imai and Toritama craft after relocating to Azabu-Juban in 2024, breaking down whole Miyazaki Kuroiwa chickens with a steady 4.6 on Google Maps."},{"id":"torie","name":"炭火焼鳥 鳥恵 上野広小路店","short":"鳥恵","nameEn":"Torie Ueno-Hirokoji","shortEn":"Torie","area":"湯島","areaEn":"Yushima","ward":"文京区","wardEn":"Bunkyo","openYr":"2011/07","openEn":"Jul 2011","lineage":"大塚 蒼天出身(鳥恵系旗艦)","lineageEn":"Ex-Souten Otsuka (Torie flagship)","lineageGroup":"蒼天・鳥恵系","lineageGroupEn":"Souten / Torie","bird":"高原コーチン・黒さつま鶏・大山どり","birdEn":"Kogen Cochin, Kurosatsuma & Daisen-dori","courseName":"鳥恵コース","courseEn":"Torie Course","priceMin":10000,"priceMax":12000,"priceNote":"税込10,000/12,000円(サなし・〆付)","priceNoteEn":"¥10,000 / ¥12,000 tax incl. (no svc, w/ finale)","shime":true,"booking":"一休/TableCheck(2〜4週間前)","bookingEn":"Ikkyu / TableCheck (2–4 wks)","tabelog":3.7,"google":4.4,"googleCount":304,"k":15,"n":20,"A":28,"C":21,"D":16,"delta":1.0,"cfTier":"normal","mcP10":0.0,"mcP5":0.0,"mcMeanRank":14.2,"authorTag":null,"isReviewFiltered":false,"noteJp":"朱夏・にしき等を生んだ鳥恵系の旗艦店。直近15/20と長年の王者の安定感を示すが、食べログ3.70・Google304件とすでに盤石の知名度があるため穴場加点が小さく14位。","noteEn":"Flagship that mentored Shuka and Nishiki. Maintains strong 15/20 recent momentum, ranking #14 primarily because its established 3.70 reputation leaves modest hidden-gem divergence."},{"id":"takahashi","name":"焼鳥 髙はし","short":"髙はし","nameEn":"Yakitori Takahashi","shortEn":"Takahashi","area":"日本橋","areaEn":"Nihonbashi","ward":"中央区","wardEn":"Chuo","openYr":"2022/10","openEn":"Oct 2022","lineage":"目黒 鳥かど2代目(鳥しき直系)","lineageEn":"Ex-Torikado 2nd Head Chef (Torishiki lineage)","lineageGroup":"鳥しき・鳥さわ系","lineageGroupEn":"Torishiki / Torisawa","bird":"神奈川・丹沢滋黒軍鶏","birdEn":"Kanagawa Tanzawa Jiguro Shamo","courseName":"おまかせコース(14品)","courseEn":"Omakase Course (14 items)","priceMin":12000,"priceMax":12000,"priceNote":"税込12,000円(サなし・〆別注)","priceNoteEn":"¥12,000 tax incl. (no svc, finale optional)","shime":false,"booking":"TableCheck/一休/OMAKASE(1〜2ヶ月計画)","bookingEn":"TableCheck / Ikkyu / OMAKASE (1–2 mos)","tabelog":3.71,"google":4.7,"googleCount":93,"k":14,"n":20,"A":30,"C":21,"D":13,"delta":1.0,"cfTier":"normal","mcP10":8.8,"mcP5":0.2,"mcMeanRank":14.3,"authorTag":null,"isReviewFiltered":false,"noteJp":"鳥かど2代目大将による日本橋のミシュラン一つ星。実力軸は80.5（全30店中4位）と圧巻だが、星獲得後の予約難度と既知評価により総合15位。実力重視プリセットでは一気に上位へ浮上。","noteEn":"Nihonbashi Michelin-starred counter by former Torikado head chef. Posts the #4 craft quality score overall (80.5), tempered to #15 by tighter post-star booking and full market recognition."},{"id":"takesan","name":"築地 丈参","short":"丈参","nameEn":"Tsukiji Takesan","shortEn":"Takesan","area":"築地","areaEn":"Tsukiji","ward":"中央区","wardEn":"Chuo","openYr":"2024/07凱旋","openEn":"Returned Jul 2024","lineage":"白金 酉玉(旧人形町百名店凱旋)","lineageEn":"Ex-Toritama Shirokane (Former Ningyocho Top 100)","lineageGroup":"床島・酉玉系","lineageGroupEn":"Tokoshima / Toritama","bird":"朝挽き銘柄鶏・希少部位","birdEn":"Morning-Dressed Heritage Chicken & Rare Cuts","courseName":"おまかせコース","courseEn":"Omakase Course","priceMin":7150,"priceMax":7590,"priceNote":"税込7,150〜7,590円(サなし・〆付)","priceNoteEn":"¥7,150–¥7,590 tax incl. (no svc, w/ finale)","shime":true,"booking":"TableCheck/電話(1〜2ヶ月前)","bookingEn":"TableCheck / Phone (1–2 mos)","tabelog":3.52,"google":4.7,"googleCount":19,"k":12,"n":20,"A":27,"C":24,"D":16,"delta":1.0,"cfTier":"normal","mcP10":0.1,"mcP5":0.0,"mcMeanRank":16.9,"authorTag":null,"isReviewFiltered":false,"noteJp":"旧人形町の百名店が2024年築地で待望の凱旋。税込7,150円〜〆付の抜群コスパ（コスパ軸90.3）とGoogle4.7の支持を持つが、直近20件の4.0+比率が60%で16位。","noteEn":"Celebrated return of a former Ningyocho Top 100 master in Tsukiji. Outstanding value at ¥7,150 tax-inclusive with finale (90.3 value score) and 4.7 on Google Maps."},{"id":"kuniyoshi","name":"虎ノ門 焼鳥 國よし","short":"國よし","nameEn":"Toranomon Kuniyoshi","shortEn":"Kuniyoshi","area":"虎ノ門","areaEn":"Toranomon","ward":"港区","wardEn":"Minato","openYr":"2017/10","openEn":"Oct 2017","lineage":"銀座バードランド10年修業","lineageEn":"Ex-Bird Land Ginza (10 yrs)","lineageGroup":"バードランド系","lineageGroupEn":"Bird Land","bird":"甲斐路軍鶏・京地どり他","birdEn":"Kaiji Shamo & Kyo-jidori","courseName":"特選コース(全16品)","courseEn":"Tokusen Course (16 items)","priceMin":10769,"priceMax":10769,"priceNote":"税サ込10,769円(おまかせ8,349円有)","priceNoteEn":"¥10,769 tax/svc incl. (¥8,349 standard avail.)","shime":true,"booking":"食べログ/一休(2〜4週間前)","bookingEn":"Tabelog / Ikkyu (2–4 wks)","tabelog":3.68,"google":4.4,"googleCount":185,"k":14,"n":20,"A":27,"C":22,"D":17,"delta":1.0,"cfTier":"normal","mcP10":0.0,"mcP5":0.0,"mcMeanRank":17.2,"authorTag":null,"isReviewFiltered":false,"noteJp":"銀座バードランド10年修業の百名店常連。虎ノ門の鉄板実力店として直近14/20・予約容易性も高く安定するが、知名度浸透済みのため17位。","noteEn":"Ten-year Ginza Bird Land veteran and perennial Top 100 fixture in Toranomon. Reliable 14/20 recent scores and smooth online booking, already widely priced in at 3.68."},{"id":"um","name":"焼鳥 um","short":"um","nameEn":"Yakitori um","shortEn":"um","area":"白金台","areaEn":"Shirokanedai","ward":"港区","wardEn":"Minato","openYr":"2024/09移転","openEn":"Reloc. Sep 2024","lineage":"銀座エスキス×大阪星付き市松系","lineageEn":"Ex-ESqUISSE Ginza × Osaka Ichimatsu lineage","lineageGroup":"独立・関西進出系","lineageGroupEn":"Independent / Kansai","bird":"熊本・天草大王(丸鶏)","birdEn":"Kumamoto Amakusa Daio (whole bird)","courseName":"おまかせコース","courseEn":"Omakase Course","priceMin":11000,"priceMax":11000,"priceNote":"税サ込11,000円(〆付・チャージなし)","priceNoteEn":"¥11,000 tax/svc incl. (w/ finale, no cover)","shime":true,"booking":"一休/OMAKASE(予約現実的)","bookingEn":"Ikkyu / OMAKASE (Realistic)","tabelog":3.72,"google":4.3,"googleCount":28,"k":14,"n":20,"A":28,"C":22,"D":17,"delta":1.0,"cfTier":"normal","mcP10":0.0,"mcP5":0.0,"mcMeanRank":18.0,"authorTag":null,"isReviewFiltered":false,"noteJp":"銀座フレンチ×大阪星付き焼鳥の感性で天草大王を魅せる白金台の洗練カウンター。食べログ3.72と高い一方、Googleマップ4.3(28件)との媒体差により18位。","noteEn":"Refined Shirokanedai counter blending Ginza French technique with Osaka Ichimatsu lineage using whole Amakusa Daio; strong 3.72 on Tabelog with slightly quieter Google Maps scores (4.3)."},{"id":"bless","name":"BLESS","short":"BLESS","nameEn":"BLESS","shortEn":"BLESS","area":"森下","areaEn":"Morishita","ward":"江東区","wardEn":"Koto","openYr":"2020/03","openEn":"Mar 2020","lineage":"押上 おみ乃(鳥しき系)出身","lineageEn":"Ex-Omino Oshiage (Torishiki lineage)","lineageGroup":"鳥しき・鳥さわ系","lineageGroupEn":"Torishiki / Torisawa","bird":"伊達鶏・純和鶏・森林どり","birdEn":"Date-dori, Junwa-dori & Shinrin-dori","courseName":"お任せコース(全10品)","courseEn":"Omakase Course (10 items)","priceMin":7700,"priceMax":8500,"priceNote":"税込7,700〜8,500円(〆付)","priceNoteEn":"¥7,700–¥8,500 tax incl. (w/ finale)","shime":true,"booking":"TableCheck/一休(2〜6週間前)","bookingEn":"TableCheck / Ikkyu (2–6 wks)","tabelog":3.7,"google":3.7,"googleCount":161,"k":17,"n":20,"A":27,"C":23,"D":18,"delta":1.0,"cfTier":"normal","mcP10":2.6,"mcP5":0.0,"mcMeanRank":18.2,"authorTag":null,"isReviewFiltered":false,"noteJp":"押上「おみ乃」出身の6年連続百名店。食べログ直近は17/20（85%）とトップクラスの熱狂的支持を集める一方、Googleマップ評価（3.7・161件）と食べログ評価で媒体間の評価分布が大きく異なる興味深い一軒。","noteEn":"Six-year Top 100 counter from Omino (Torishiki lineage). Draws elite Tabelog loyalty (17/20 ≥4.0) while showing a notable cross-platform split with Google Maps (3.7 across 161 reviews)."},{"id":"imai","name":"焼鳥 今井","short":"今井","nameEn":"Yakitori Imai","shortEn":"Imai","area":"外苑前","areaEn":"Gaienmae","ward":"渋谷区","wardEn":"Shibuya","openYr":"2016/11移転","openEn":"Reloc. Nov 2016","lineage":"銀座バードランド＆バードコート","lineageEn":"Ex-Bird Land Ginza & Bird Court","lineageGroup":"バードランド系","lineageGroupEn":"Bird Land","bird":"伊豆・天城軍鶏(丸鶏)","birdEn":"Izu Amagi Shamo (whole bird)","courseName":"おまかせコース","courseEn":"Omakase Course","priceMin":9680,"priceMax":10450,"priceNote":"税込9,680円(〆甘味付10,450円・サなし)","priceNoteEn":"¥9,680 tax incl. (¥10,450 w/ finale & dessert)","shime":true,"booking":"TableCheck(平日1〜2ヶ月前)","bookingEn":"TableCheck (Weekdays 1–2 mos)","tabelog":3.75,"google":4.3,"googleCount":301,"k":14,"n":20,"A":29,"C":23,"D":15,"delta":1.0,"cfTier":"normal","mcP10":0.0,"mcP5":0.0,"mcMeanRank":19.5,"authorTag":null,"isReviewFiltered":false,"noteJp":"天城軍鶏とワインのペアリングを確立した外苑前の名門。技量・実績軸94.5と揺るぎない格を持つが、食べログ3.75の既知評価とGoogle4.3(301件)の落ち着いた分布で20位。","noteEn":"Iconic Gaienmae pairing pioneer serving whole Izu Amagi Shamo. Commands a 94.5 craft pedigree score, settling at #20 in this hidden-gem-weighted index due to full fame."},{"id":"katsuharu","name":"やきとり 勝春","short":"勝春","nameEn":"Yakitori Katsuharu","shortEn":"Katsuharu","area":"八王子","areaEn":"Hachioji","ward":"八王子市","wardEn":"Hachioji","openYr":"2023/10","openEn":"Oct 2023","lineage":"横浜「里葉亭」都内唯一直系","lineageEn":"Sole Tokyo direct disciple of Yokohama Ribatei","lineageGroup":"里葉亭系","lineageGroupEn":"Ribatei","bird":"高知・土佐足摺鶏","birdEn":"Kochi Tosa Ashizuri-dori","courseName":"おまかせコース","courseEn":"Omakase Course","priceMin":8800,"priceMax":8800,"priceNote":"税込8,800円(サなし・〆付)","priceNoteEn":"¥8,800 tax incl. (no svc, w/ finale)","shime":true,"booking":"電話/予約サイト(都心外で穴場)","bookingEn":"Phone / Online (Suburban gem)","tabelog":3.7,"google":4.4,"googleCount":46,"k":12,"n":20,"A":28,"C":23,"D":17,"delta":1.0,"cfTier":"normal","mcP10":0.0,"mcP5":0.0,"mcMeanRank":20.7,"authorTag":null,"isReviewFiltered":false,"noteJp":"横浜の伝説「里葉亭」の都内唯一直系として八王子に誕生。8,800円〆付の完成度と名門系譜が光るが、食べログ3.70に対し直近12/20・Google4.4(46件)で21位。","noteEn":"Tokyo's sole direct disciple of Yokohama legend Ribatei, offering a complete ¥8,800 course in Hachioji with strong pedigree and accessible reservations."},{"id":"torigo","name":"とり吾","short":"とり吾","nameEn":"Torigo","shortEn":"Torigo","area":"中目黒","areaEn":"Nakameguro","ward":"目黒区","wardEn":"Meguro","openYr":"2024/04","openEn":"Apr 2024","lineage":"中目黒 とり澤(鳥さわ系)×中華わさ","lineageEn":"Ex-Torisawa Nakameguro × Chinese Wasa","lineageGroup":"鳥しき・鳥さわ系","lineageGroupEn":"Torishiki / Torisawa","bird":"比内地鶏・天城軍鶏他","birdEn":"Hinai-jidori & Amagi Shamo","courseName":"おまかせ10品コース","courseEn":"Omakase 10-Course","priceMin":6050,"priceMax":6050,"priceNote":"税込6,050円(サなし・〆別注)","priceNoteEn":"¥6,050 tax incl. (no svc, finale optional)","shime":false,"booking":"TableCheck/電話(1〜2ヶ月前)","bookingEn":"TableCheck / Phone (1–2 mos)","tabelog":3.73,"google":4.1,"googleCount":79,"k":13,"n":20,"A":28,"C":24,"D":16,"delta":1.0,"cfTier":"normal","mcP10":0.0,"mcP5":0.0,"mcMeanRank":22.2,"authorTag":null,"isReviewFiltered":false,"noteJp":"中目黒「とり澤」×中華の名店「わさ」の系譜で6,050円という驚異のエントリー価格（コスパ軸97.7）。すでに2年連続百名店・3.73と知名度が先行し、Google4.1(79件)との差で22位。","noteEn":"Combines Torisawa fire with modern Chinese sensibility at an astonishing ¥6,050 entry price (97.7 value score); already a two-time Top 100 favorite at 3.73."},{"id":"iyasaka","name":"焼鳥 弥栄","short":"弥栄","nameEn":"Yakitori Iyasaka","shortEn":"Iyasaka","area":"代々木上原","areaEn":"Yoyogi-Uehara","ward":"渋谷区","wardEn":"Shibuya","openYr":"2025/02","openEn":"Feb 2025","lineage":"神田 鳥のかけ橋(鳥恵孫)","lineageEn":"Ex-Tori no Kakehashi (Torie grand-lineage)","lineageGroup":"蒼天・鳥恵系","lineageGroupEn":"Souten / Torie","bird":"水郷赤鶏・伊達鶏(炭×薪)","birdEn":"Suigo Aka-dori & Date-dori (Charcoal × Wood)","courseName":"弥栄おまかせコース","courseEn":"Iyasaka Omakase Course","priceMin":6200,"priceMax":6200,"priceNote":"税込6,200円(サなし・鶏白湯〆付)","priceNoteEn":"¥6,200 tax incl. (no svc, chicken paitan finale)","shime":true,"booking":"食べログ/一休(予約容易)","bookingEn":"Tabelog / Ikkyu (Easy)","tabelog":3.55,"google":4.8,"googleCount":25,"k":9,"n":20,"A":25,"C":25,"D":18,"delta":1.0,"cfTier":"normal","mcP10":0.0,"mcP5":0.0,"mcMeanRank":22.8,"authorTag":null,"isReviewFiltered":false,"noteJp":"2025年2月開業、炭と薪を使い分け鶏白湯〆まで6,200円という全30店最高のコスパ軸98.7×Googleマップ4.8(25件)。食べログ直近の4.0+比率が45%と落ち着いた分布のため23位だがコスパ重視派には必見。","noteEn":"Opened Feb 2025 blending charcoal and wood-fire for just ¥6,200 with chicken paitan finale (#1 value score 98.7, Google 4.8). Moderate recent Tabelog 4.0+ rate (45%) places it #23."},{"id":"taki","name":"焼鳥 多喜","short":"多喜","nameEn":"Yakitori Taki","shortEn":"Taki","area":"荒木町","areaEn":"Arakicho","ward":"新宿区","wardEn":"Shinjuku","openYr":"2018/04","openEn":"Apr 2018","lineage":"中目黒 鳥よし16年×鳥こう継承","lineageEn":"Ex-Toriyoshi Nakameguro (16 yrs) × Toriko","lineageGroup":"鳥善瀬尾・鳥よし系","lineageGroupEn":"Torizen Seo / Toriyoshi","bird":"福島・伊達鶏","birdEn":"Fukushima Date-dori","courseName":"おまかせストップ制","courseEn":"Omakase Stop-Style","priceMin":6500,"priceMax":9500,"priceNote":"食事目安6,000〜9,500円(〆きじ丼別)","priceNoteEn":"Est. ¥6,000–¥9,500 (kiji-don optional)","shime":false,"booking":"電話(SNS露出少なく穴場)","bookingEn":"Phone (Low-profile connoisseur spot)","tabelog":3.55,"google":4.5,"googleCount":69,"k":9,"n":20,"A":28,"C":21,"D":15,"delta":1.0,"cfTier":"normal","mcP10":0.0,"mcP5":0.0,"mcMeanRank":24.3,"authorTag":null,"isReviewFiltered":false,"noteJp":"中目黒「鳥よし」16年修業の職人が荒木町に構える通好みのカウンター。SNS露出が少なく常連に愛されるGoogle4.5(69件)の良店だが、食べログ直近評価の分布が3.7〜3.9帯に集まり24位。","noteEn":"Sixteen-year Toriyoshi Nakameguro veteran in quiet Arakicho. Beloved low-key counter (Google 4.5) whose recent Tabelog ratings cluster tightly in the 3.7–3.9 band."},{"id":"shizugo","name":"しづご","short":"しづご","nameEn":"Shizugo","shortEn":"Shizugo","area":"麻布十番","areaEn":"Azabu-Juban","ward":"港区","wardEn":"Minato","openYr":"2024/01","openEn":"Jan 2024","lineage":"酉玉×薪鳥新神戸×ソムリエ","lineageEn":"Toritama × Makidori Shinkobe × Sommelier","lineageGroup":"床島・酉玉系","lineageGroupEn":"Tokoshima / Toritama","bird":"秋田・比内地鶏(丸鶏)","birdEn":"Akita Hinai-jidori (whole bird)","courseName":"至高の秋田比内地鶏コース(全19品)","courseEn":"Akita Hinai-jidori Course (19 items)","priceMin":11800,"priceMax":11800,"priceNote":"税サ込11,800円(7,800円〜有)","priceNoteEn":"¥11,800 tax/svc incl. (courses from ¥7,800)","shime":true,"booking":"一休/ResReserve(1〜2ヶ月前)","bookingEn":"Ikkyu / ResReserve (1–2 mos)","tabelog":3.13,"google":4.3,"googleCount":11,"k":8,"n":20,"A":27,"C":22,"D":16,"delta":1.0,"cfTier":"normal","mcP10":0.0,"mcP5":0.0,"mcMeanRank":24.5,"authorTag":null,"isReviewFiltered":false,"noteJp":"麻布十番の隠れ家7席で秋田比内地鶏19品をソムリエ厳選酒と楽しむ構成。食べログ総合3.13との乖離から穴場軸は72.3と高い一方、直近レビューの4.0+比率（40%）が伸び代となり25位。","noteEn":"Intimate 7-seat Azabu-Juban counter pairing 19 Akita Hinai-jidori courses with sommelier selections; high hidden-gem divergence vs. 3.13 with room to grow on recent 4.0+ share."},{"id":"souten","name":"焼鳥 蒼天 南口店","short":"蒼天","nameEn":"Yakitori Souten Minamiguchi","shortEn":"Souten","area":"大塚","areaEn":"Otsuka","ward":"豊島区","wardEn":"Toshima","openYr":"2009/06","openEn":"Jun 2009","lineage":"蒼天系総本山(鳥恵・茶太郎輩出)","lineageEn":"Souten Lineage Founder (mentored Torie & Chataro)","lineageGroup":"蒼天・鳥恵系","lineageGroupEn":"Souten / Torie","bird":"名古屋コーチン・ほろほろ鳥他","birdEn":"Nagoya Cochin & Guinea Fowl","courseName":"蒼天コース","courseEn":"Souten Course","priceMin":9240,"priceMax":9240,"priceNote":"税込9,240円(8,800+席料5%・〆付)","priceNoteEn":"¥9,240 tax incl. (¥8,800 + 5% seat, w/ finale)","shime":true,"booking":"TableCheck(平日2〜6週間前)","bookingEn":"TableCheck (Weekdays 2–6 wks)","tabelog":3.67,"google":4.1,"googleCount":306,"k":11,"n":20,"A":29,"C":23,"D":15,"delta":1.0,"cfTier":"normal","mcP10":0.0,"mcP5":0.0,"mcMeanRank":26.2,"authorTag":null,"isReviewFiltered":false,"noteJp":"鳥恵・朱夏・にしき・みどり等へ連なる名門「蒼天系」の総本山。800件超のレビューを持つ老舗百名店ゆえ、直近レビューの評価分布が多様化し今回の穴場探索モデルでは26位。","noteEn":"Founding dojo of the Souten lineage behind Torie, Shuka, Nishiki, and Midori. As a long-running 800+ review classic, broader rating dispersion places it #26 in this discovery-oriented index."},{"id":"hirano","name":"焼鳥 ひら野","short":"ひら野","nameEn":"Yakitori Hirano","shortEn":"Hirano","area":"銀座","areaEn":"Ginza","ward":"中央区","wardEn":"Chuo","openYr":"2022/02","openEn":"Feb 2022","lineage":"鳥善瀬尾・東京駅瀬尾18年","lineageEn":"Ex-Torizen Seo (18 yrs)","lineageGroup":"鳥善瀬尾・鳥よし系","lineageGroupEn":"Torizen Seo / Toriyoshi","bird":"山梨・甲斐信玄どり","birdEn":"Yamanashi Kai Shingen-dori","courseName":"おまかせコース(全15品)","courseEn":"Omakase Course (15 items)","priceMin":12000,"priceMax":12000,"priceNote":"税サ込12,000円(串10本・〆甘味付)","priceNoteEn":"¥12,000 tax/svc incl. (10 skewers + finale & dessert)","shime":true,"booking":"TableCheck/OMAKASE(1〜2ヶ月前)","bookingEn":"TableCheck / OMAKASE (1–2 mos)","tabelog":3.72,"google":4.3,"googleCount":213,"k":11,"n":20,"A":27,"C":22,"D":16,"delta":1.0,"cfTier":"normal","mcP10":0.0,"mcP5":0.0,"mcMeanRank":26.8,"authorTag":null,"isReviewFiltered":false,"noteJp":"鳥善瀬尾18年のベテランが銀座で15品12,000円（税サ込）の端正なコースを提供。4年連続百名店・3.72とすでに高い知名度があり、直近11/20の穏やかな分布により27位。","noteEn":"Eighteen-year Torizen Seo veteran offering a polished ¥12,000 15-item Ginza course; established 4-year Top 100 status with moderate recent 4.0+ distribution."},{"id":"sasaya","name":"鳥焼 笹や","short":"笹や","nameEn":"Toriyaki Sasaya","shortEn":"Sasaya","area":"目黒","areaEn":"Meguro","ward":"目黒区","wardEn":"Meguro","openYr":"2007","openEn":"2007","lineage":"中目黒 鳥よし(鳥しき同期)","lineageEn":"Ex-Toriyoshi Nakameguro (Torishiki peer)","lineageGroup":"鳥善瀬尾・鳥よし系","lineageGroupEn":"Torizen Seo / Toriyoshi","bird":"福島・伊達鶏(丸鶏)","birdEn":"Fukushima Date-dori (whole bird)","courseName":"12本＋〆コース","courseEn":"12 Skewers + Finale Course","priceMin":7700,"priceMax":8580,"priceNote":"税込7,700〜8,580円(サ・チャージなし)","priceNoteEn":"¥7,700–¥8,580 tax incl. (no svc/cover)","shime":true,"booking":"一休/電話(計画予約可)","bookingEn":"Ikkyu / Phone (Plan ahead)","tabelog":3.72,"google":4.0,"googleCount":191,"k":11,"n":20,"A":28,"C":24,"D":15,"delta":1.0,"cfTier":"normal","mcP10":0.0,"mcP5":0.0,"mcMeanRank":28.1,"authorTag":null,"isReviewFiltered":false,"noteJp":"中目黒「鳥よし」出身の老舗百名店で、サ・チャージなし7,700円〜の良心価格。長年愛される定番店ゆえ評価が食べログ3.72・Google4.0と安定期にあり28位。","noteEn":"Long-standing Meguro classic by a Toriyoshi peer offering ¥7,700+ courses with no service charge; mature, steady ratings across both platforms."},{"id":"touge","name":"焼き鳥 峠","short":"峠","nameEn":"Yakitori Touge","shortEn":"Touge","area":"牛込神楽坂","areaEn":"Ushigome-Kagurazaka","ward":"新宿区","wardEn":"Shinjuku","openYr":"2018/08","openEn":"Aug 2018","lineage":"三軒茶屋 床島5年修業","lineageEn":"Ex-Tokoshima Sangenjaya (5 yrs)","lineageGroup":"床島・酉玉系","lineageGroupEn":"Tokoshima / Toritama","bird":"比内地鶏・七谷鴨","birdEn":"Hinai-jidori & Nanatani Duck","courseName":"焼き鳥コース","courseEn":"Yakitori Course","priceMin":9900,"priceMax":9900,"priceNote":"税サ込9,900円(9,000+サ10%・稲庭〆付)","priceNoteEn":"¥9,900 tax/svc incl. (Inaniwa udon finale)","shime":true,"booking":"TableCheck/OMAKASE(1〜2ヶ月前)","bookingEn":"TableCheck / OMAKASE (1–2 mos)","tabelog":3.7,"google":4.6,"googleCount":103,"k":8,"n":20,"A":27,"C":22,"D":16,"delta":1.0,"cfTier":"normal","mcP10":0.0,"mcP5":0.0,"mcMeanRank":28.2,"authorTag":null,"isReviewFiltered":false,"noteJp":"三軒茶屋「床島」直系の百名店常連で、Googleマップは4.6（103件）と高い満足度を維持。食べログ直近20件の評価が3.6〜3.9帯に集中したことで29位だが、媒体ごとの好みが表れる一軒。","noteEn":"Tokoshima Sangenjaya alumnus maintaining 4.6 across 103 Google Maps reviews; recent Tabelog ratings concentrate in the 3.6–3.9 range, illustrating cross-platform scoring differences."},{"id":"birdcourt","name":"地鶏焼 バードコート","short":"バードコート","nameEn":"Bird Court","shortEn":"Bird Court","area":"北千住","areaEn":"Kita-Senju","ward":"足立区","wardEn":"Adachi","openYr":"2000","openEn":"2000","lineage":"銀座バードランド一番弟子","lineageEn":"First disciple of Bird Land Ginza","lineageGroup":"バードランド系","lineageGroupEn":"Bird Land","bird":"茨城・奥久慈しゃも(丸鶏)","birdEn":"Ibaraki Okukuji Shamo (whole bird)","courseName":"Bコース(全16品)","courseEn":"B Course (16 items)","priceMin":9350,"priceMax":9350,"priceNote":"税込9,350円(A7,150/おまかせ11,000有)","priceNoteEn":"¥9,350 tax incl. (A ¥7,150 / Omakase ¥11,000)","shime":true,"booking":"一休/PayPay(3週〜1.5ヶ月前)","bookingEn":"Ikkyu / PayPay (3–6 wks)","tabelog":3.71,"google":4.1,"googleCount":250,"k":6,"n":20,"A":29,"C":23,"D":15,"delta":1.0,"cfTier":"normal","mcP10":0.0,"mcP5":0.0,"mcMeanRank":30.0,"authorTag":null,"isReviewFiltered":false,"noteJp":"銀座バードランド一番弟子として2000年創業、奥久慈しゃもの丸鶏解体で一時代を築いた北千住の重鎮。技量・系譜は94.5と最上位クラスだが、老舗ゆえの多様な客層レビュー分布により今回のモデルでは30位。","noteEn":"Founded in 2000 by Ginza Bird Land's first disciple, pioneering whole-bird Okukuji Shamo craft in Kita-Senju. Commands a 94.5 pedigree score with broad legacy guest dispersion."}];
+    const M_T = 5.0;
+    const M_G = 30.0;
+    const TOTAL_TB = RAW_SHOPS.reduce((a, s) => a + s.n, 0);
+    const TOTAL_TB_GE4 = RAW_SHOPS.reduce((a, s) => a + s.k, 0);
+    const TOTAL_GM = RAW_SHOPS.reduce((a, s) => a + s.googleCount, 0);
+    const P0 = TOTAL_TB_GE4 / TOTAL_TB;
+    const G0 = RAW_SHOPS.reduce((a, s) => a + s.google * s.googleCount, 0) / TOTAL_GM;
+
+    const PRESETS = {
+      standard: { eb: 0.35, craft: 0.18, gm: 0.12, alpha: 0.18, book: 0.12, val: 0.05 },
+      craft:    { eb: 0.35, craft: 0.25, gm: 0.20, alpha: 0.05, book: 0.10, val: 0.05 },
+      value:    { eb: 0.25, craft: 0.10, gm: 0.10, alpha: 0.25, book: 0.15, val: 0.15 }
+    };
+
+    const urlLang = new URLSearchParams(window.location.search).get('lang');
+    const state = {
+      lang: urlLang === 'en' ? 'en' : 'ja',
+      preset: 'standard',
+      powerPrior: true,
+      filter: 'all',
+      ymode: 'score',
+      selectedId: 'kurosaki',
+      cmpA: 'kurosaki',
+      cmpB: 'nakamura',
+      showAllCards: false
+    };
+
+    const DICT = {
+      ja: {
+        pageTitle: 'グルメ好きのデータ分析担当@GAFA｜都内カウンター焼鳥ディナー TOP 30 探索ダッシュボード',
+        pillRole: 'グルメ好きのデータ分析担当@GAFA',
+        pillBudget: '夜おまかせ 0.6〜1.2万円（税サ込）',
+        pillAudit: '全30店・3,893件実測（2026年12月）',
+        series1Link: '🍣 第1弾：鮨ランチ TOP 20',
+        langBtn: '🌐 English',
+        themeDark: '🌙 ダーク',
+        themeLight: '☀️ ライト',
+        heroTitle: '都内カウンター焼鳥ディナー TOP 30｜AI×二重経験ベイズ×6角形能力探索',
+        heroSub: 'なかなか席の取れない予約困難店や高価格帯の名店、ふらっと立ち寄れる居酒屋スタイルのお店はあえて外し、「ちょっといい夜にきちんと予約して行ける本格カウンター（コース0.6〜1.2万円）」だけを対象に都内625店舗（9エリア並列）をスクリーニング。精鋭30店・計3,893件（食べログ直近600件＋Googleマップ3,293件）を二重経験ベイズ縮小×Power Prior補正×6角形能力レーダーで可視化しました。',
+        heroMeta: `<span><strong>対象：</strong>備長炭カウンター焼鳥ディナー（税込・サ込 0.6〜1.2万円）</span><span><strong>データ：</strong>食べログ直近20件×30店（600件）＋Googleマップ（3,293件）</span><span><strong>除外：</strong>紹介制・常連限定・超予約困難・チェーン・一休スコア不使用</span>`,
+        authorHtml: `<div><strong>🔥 管理人の実食メモ（@hiro__log）：</strong> 個人的なイチオシ（推し）は<strong>実力軸 81.9 で全30店単独No.1の「焼鳥なかむら」</strong>（#8・訪問済）。総合1位の<strong>「黒崎」</strong>は中目黒時代（移転前）、<strong>「焼鳥 㐂た」</strong>（#6）も訪問済みです。今回の分析結果を受けて、来年は <strong>Top 2〜5（メジャー・朱夏・炎間・ふじ田）</strong> を制覇予定！</div><button class="author-cta" id="quick-cmp-btn" type="button">⚡ #1 黒崎 vs #8 なかむらを6角形で比較</button>`,
+        kpi1Label: 'スクリーニング母集団 → 分析レビュー数',
+        kpi1Val: '625店 → 30店',
+        kpi1Note: `計 3,893件（食べログ 600件・p₀=66.0% ＋ Google 3,293件・g₀=${G0.toFixed(2)}）`,
+        kpi2Label: 'TOP 10 ↔ 11位 スコア断層（ギャップ）',
+        kpi2Note: '1万回モンテカルロ試行で TOP 10 の維持率は 86.7〜100.0%',
+        kpi3Label: '重み非依存 パレート最適（実力・穴場・予約）',
+        kpi3Note: '3大優先軸で他店に完全劣後しない「非劣解」はすべて TOP 10 内',
+        kpi4Label: 'Power Prior クラファン補正効果',
+        kpi4NoteOn: '初期クラファン交絡を δ=0.25（酉鷹）/ 0.55（メジャー）で保守的に調整',
+        kpi4NoteOff: '現在 OFF（δ=1.00）：クラファン初期の特別条件を未補正で表示中',
+        presetLabel: '重みプリセット（@hiro__log 優先軸：実力 ＞ 穴場 ＞ 予約 ＞ コスパ）',
+        pStd: 'hiro__log標準（実力65 / 穴場18 / 予約12 / コスパ5）',
+        pCraft: '実力・名店重視（実力80 / 穴場5 / 予約10 / コスパ5）',
+        pVal: 'コスパ＆穴場重視（実力45 / 穴場25 / 予約15 / コスパ15）',
+        ppLabel: 'クラファンバイアス補正（Ibrahim & Chen Power Prior）',
+        ppOn: '✓ Power Prior ON（推奨）',
+        ppOff: 'Power Prior OFF（未補正）',
+        filterLabel: '絞り込み：',
+        fAll: 'すべて (30)',
+        fTop10: 'TOP 10',
+        fPareto: '★パレート最適',
+        fTorishiki: '鳥しき・鳥さわ系',
+        fSouten: '蒼天・鳥恵系',
+        fUnder9k: '¥9,000以下',
+        fNew: '2024〜26年新店',
+        fAuthor: '管理人注目（推し・訪問済・来年）',
+        radarTitle: '6角形能力レーダー比較スタジオ（2店舗オーバーレイ）',
+        radarSub: '「実力はNo.1なのに総合8位になる理由」が一目でわかる。任意の2店舗を重ね合わせて6つの能力軸を比較できます。',
+        radarPill: '6-AXIS CAPABILITY RADAR',
+        cmpP1: '👑 総合#1 黒崎 vs 🏆 実力#1 なかむら（推し）',
+        cmpP2: '🧪 クラファン補正：酉鷹 vs メジャー',
+        cmpP3: '🎯 来年訪問候補：朱夏 vs 炎間',
+        cmpP4: '⭐ 実力派対決：にしき vs 髙はし',
+        lblStoreA: '店舗 A（ゴールド）',
+        lblStoreB: '店舗 B（朱色・破線）',
+        axesLabels: ['直近勢い (EB)', '技量・系譜', 'Google実力', '穴場度 (α)', '予約容易性', 'コスパ'],
+        axesShort: ['直近EB', '系譜', 'GM', '穴場α', '予約', 'コスパ'],
+        mapTitle: '全30店 ポジションマップ（クリックで詳細・6角形を表示）',
+        mapSub: '横軸は食べログ総合点。左上に位置するほど「総合点はまだ控えめなのに、直近レビュー・Google評価・実力が高い穴場」です。',
+        ymodeScore: '縦軸：総合スコア',
+        ymodeQuality: '縦軸：実力軸のみ',
+        ymodeEb: '縦軸：直近EB 4.0+%',
+        mapAxisX: '食べログ総合点（右ほど既知の有名店・左ほど未発掘帯）',
+        mapAxisYScore: '総合スコア（重み付き）',
+        mapAxisYQuality: '純粋実力軸（直近EB＋系譜＋GM）',
+        mapAxisYEb: '食べログ直近 4.0+ 率（EB補正後 %）',
+        mapLegend: `<span><span class="dot" style="background:var(--gold)"></span>TOP 10（二重枠＝★パレート最適）</span><span><span class="dot" style="background:var(--vermilion)"></span>管理人イチオシ（実力No.1）</span><span><span class="dot" style="background:var(--small)"></span>Power Prior補正対象</span><span><span class="dot" style="background:var(--mid)"></span>11〜30位</span>`,
+        cliffLabel: (g) => `TOP 10 断層 (+${g.toFixed(2)} pt)`,
+        cardsTitle: '店舗別 6角形能力プロフィール（カード一覧）',
+        cardsSub: '各カードのミニ6角形で「実力型・穴場型・バランス型」を瞬時に判別。タップすると詳細パネルに連動します。',
+        expandBtn: (n) => `残り ${n} 店の6角形カードもすべて展開する`,
+        collapseBtn: 'TOP 10 カード表示に戻す',
+        tableTitle: '全30店 統合ランキング＆データテーブル',
+        scrollHint: '↔ 横にスクロールできます',
+        rowCount: (n) => `${n} / 30 店を表示`,
+        thead: ['順位', '店舗 / エリア', '総合点', '実力軸', '直近4.0+ (EB)', 'Google実測 (EB)', '食べログ', '穴場α / 予約', 'コース価格', '1万回MC / 注記'],
+        tagTop10: 'TOP 10',
+        tagPareto: '★パレート最適',
+        tagCfEarly: 'Power Prior δ=0.25',
+        tagCfMature: 'Power Prior δ=0.55',
+        tagFiltered: '実訪基準集計',
+        detailScore: '総合スコア',
+        detailQuality: '実力軸（全30店中）',
+        detailMc: '1万回MC Top 10維持率',
+        detailPpDelta: (onR, offR) => offR === onR ? `未補正時も #${offR}（変動なし）` : `未補正時 #${offR} → 補正後 #${onR}`,
+        setA: '比較の店舗Aにセット',
+        setB: '比較の店舗Bにセット',
+        kvLineage: '系譜・修業先',
+        kvBird: '主な鶏種',
+        kvCourse: '対象コース',
+        kvPrice: '価格目安（税サ込）',
+        kvTb: '食べログ（総合 / 直近20件）',
+        kvGm: 'Googleマップ（実測 / EB補正）',
+        kvBook: '予約導線・取りやすさ',
+        kvOpen: '開業・移転',
+        takeawayFn: (a, b) => {
+          const diffQ = (a.qualityAxis - b.qualityAxis).toFixed(1);
+          const diffA = (a.axes.alpha - b.axes.alpha).toFixed(1);
+          const diffB = (a.axes.book - b.axes.book).toFixed(1);
+          const qWin = a.qualityAxis >= b.qualityAxis ? a.short : b.short;
+          const aWin = a.axes.alpha >= b.axes.alpha ? a.short : b.short;
+          return `<strong>📊 比較インサイト：</strong>純粋な実力軸では <strong>${qWin}</strong>（${Math.max(a.qualityAxis,b.qualityAxis).toFixed(1)} vs ${Math.min(a.qualityAxis,b.qualityAxis).toFixed(1)}、差 ${Math.abs(diffQ)} pt）、穴場度（α）では <strong>${aWin}</strong>（差 ${Math.abs(diffA)} pt）、予約容易性では差 ${Math.abs(diffB)} pt。多角形で重ねると、総合順位の裏にある「実力派既知名店 vs 穴場実力店」の構造が一目でわかります。`;
+        },
+        methodLeft: `
+          <h2 class="serif" style="margin:0 0 8px;font-size:15.5px;">📐 採用した統計モデル（二重経験ベイズ × Power Prior）</h2>
+          <p style="margin:0 0 8px;font-size:12.5px;color:var(--muted);">件数や時期のばらつきによるノイズを抑えつつ、食べログ総合点に織り込まれる前の「いま本当に支持されている実力店」を炙り出すため、5つの統計手法を組み合わせています。</p>
+          <div class="formula mono">
+            p̂ = (δ·k + 5·p₀) / (δ·n + 5)　［p₀ = 396/600 = 66.0%］<br/>
+            ĝ = (δ·N·g + 30·g₀) / (δ·N + 30)　［g₀ = ${G0.toFixed(3)}, N = 3,293件］<br/>
+            α = [ (Z(p̂) + Z(ĝ))/2 − Z(Tabelog) ] × √δ
+          </div>
+          <ul style="margin:8px 0 0;padding-left:18px;font-size:12.3px;color:var(--muted);display:grid;gap:5px;">
+            <li><strong>二重経験ベイズ縮小：</strong>食べログ直近20件とGoogleマップ全件の両方を事前平均へ縮小推定。</li>
+            <li><strong>Power Prior（Ibrahim &amp; Chen, 2000）：</strong>開業前後のクラウドファンディング実施店（酉鷹 δ=0.25、メジャー δ=0.55）について、初期参加者の自己選択・特別リターンによる交絡を考慮し有効標本を保守的に割り引き。</li>
+            <li><strong>バークソン回避の穴場指数 α：</strong>食べログ総合点をモデルに二重投入せず、両媒体のEB水準と食べログ総合点の標準化乖離として独立に算出。</li>
+          </ul>
+        `,
+        methodRight: `
+          <h2 class="serif" style="margin:0 0 8px;font-size:15.5px;">🛡️ 頑健性検証・レビュー品質基準・次回予告</h2>
+          <ul style="margin:0;padding-left:18px;font-size:12.3px;color:var(--muted);display:grid;gap:6px;">
+            <li><strong>重み非依存 パレート最適（★6店）：</strong>「実力軸・穴場度・予約容易性」の3大軸で他店に完全劣後しない非劣解を抽出。結果、全30店中のパレート最適6店（黒崎・メジャー・朱夏・酉鷹・なかむら・みどり）がすべて TOP 10 に収束。</li>
+            <li><strong>1万回 Dirichlet モンテカルロ検証：</strong>標準重み周辺で±20%程度の摂動を10,000回試行し、順位の安定性（TOP 10 維持率 86.7〜100.0% vs 11位以下 0.0〜15.8%）を確認。</li>
+            <li><strong>実訪レビュー品質フィルタ：</strong>「焼鳥 みどり」は極短文など情報量の少ない投稿を除いた実訪レビュー基準（12/20）で集計。<strong>次回（第3弾）からはレビュアーの投稿実績・記述密度に応じた重み付けを初期段階から標準搭載予定</strong>です。</li>
+            <li><strong>データ注記：</strong>本分析は個人の趣味による探索的分析です。直近4.0+比率は食べログ直近20件の無加重値であり、食べログ公式の加重スコアとは別の指標です。一休は予約導線名のみでスコア不使用。</li>
+          </ul>
+        `,
+        ctaHtml: `
+          <div>
+            <div class="serif" style="font-size:16px;font-weight:700;margin-bottom:3px;">次に AI × データ分析で調べてほしいジャンルは？</div>
+            <div style="font-size:12.5px;color:var(--muted);">焼肉・イタリアン・中華・天ぷら・ラーメンなど、リクエストは Instagram（@hiro__log）のコメント欄でお待ちしています！</div>
+          </div>
+          <div class="cta-actions">
+            <a class="cta-btn cta-btn-outline" href="https://hiro-log.github.io/tokyo-sushi-lunch-ranking/" target="_blank" rel="noopener">🍣 第1弾：都内鮨ランチ TOP 20 を見る</a>
+            <a class="cta-btn" href="https://www.instagram.com/hiro__log/" target="_blank" rel="noopener">📸 @hiro__log でリクエストする</a>
+          </div>
+        `,
+        footer: '© 2026 @hiro__log（グルメ好きのデータ分析担当@GAFA）｜個人の趣味による探索的分析ダッシュボード（2026年12月実測データ準拠）'
+      },
+      en: {
+        pageTitle: 'Foodie Data Analyst @GAFA | Tokyo Counter Yakitori Dinner TOP 30 Dashboard',
+        pillRole: 'Foodie Data Analyst @GAFA',
+        pillBudget: 'Dinner Omakase ¥6k–¥12k (incl. tax/svc)',
+        pillAudit: '30 Counters · 3,893 Reviews Audited (Dec 2026)',
+        series1Link: '🍣 Series #1: Sushi Lunch TOP 20',
+        langBtn: '🌐 日本語',
+        themeDark: '🌙 Dark',
+        themeLight: '☀️ Light',
+        heroTitle: 'Tokyo Counter Yakitori Dinner TOP 30 | Double Empirical Bayes & 6-Axis Radar',
+        heroSub: 'Intentionally excludes ultra-hard-to-book legends, ultra-high-end venues, and casual walk-in izakaya spots to focus strictly on bookable binchotan yakitori counters for a great night out (¥6k–¥12k courses). Screened 625 Tokyo venues across 9 zones down to 30 counters across 3,893 reviews (600 recent Tabelog + 3,293 Google Maps) using Double Empirical Bayes shrinkage, Power Prior bias control, and 6-axis hexagon capability profiling.',
+        heroMeta: `<span><strong>Scope:</strong> Binchotan counter yakitori dinner (¥6k–¥12k tax/svc incl.)</span><span><strong>Dataset:</strong> 600 recent Tabelog reviews + 3,293 Google Maps reviews</span><span><strong>Excluded:</strong> Referral-only, regulars-only, chains, &amp; zero Ikkyu ratings</span>`,
+        authorHtml: `<div><strong>🔥 Author's Notes (@hiro__log):</strong> My personal #1 favorite is <strong>Yakitori Nakamura (#8, #1 in pure Craft Quality at 81.9, visited)</strong>. I've also visited <strong>#1 Kurosaki</strong> (pre-relocation Nakameguro era) and <strong>#6 Yakitori KITA</strong>. Based on this data, my 2027 target list is <strong>Top 2–5 (Major, Shuka, Enma, Fujita)</strong>!</div><button class="author-cta" id="quick-cmp-btn" type="button">⚡ Compare #1 Kurosaki vs #8 Nakamura</button>`,
+        kpi1Label: 'Screening Funnel → Reviews Analyzed',
+        kpi1Val: '625 → 30 Shops',
+        kpi1Note: `3,893 reviews (600 Tabelog · p₀=66.0% + 3,293 Google · g₀=${G0.toFixed(2)})`,
+        kpi2Label: 'Top 10 vs #11 Score Cliff (Gap)',
+        kpi2Note: '10,000-trial Dirichlet MC Top-10 retention: 86.7–100.0%',
+        kpi3Label: 'Weight-Free Pareto Frontier (3 Pillars)',
+        kpi3Note: 'All 6 non-dominated shops across Craft, Hidden-Gem & Bookability sit in Top 10',
+        kpi4Label: 'Power Prior Crowdfunding Adjustment',
+        kpi4NoteOn: 'Conservatively discounts early crowdfunding cohorts (Toriou δ=0.25, Major δ=0.55)',
+        kpi4NoteOff: 'Currently OFF (δ=1.00): showing unadjusted early crowdfunding momentum',
+        presetLabel: 'Weight Presets (@hiro__log priority: Craft > Hidden Gem > Booking > Value)',
+        pStd: 'hiro__log Standard (65 / 18 / 12 / 5)',
+        pCraft: 'Pure Craft & Classics (80 / 5 / 10 / 5)',
+        pVal: 'Value & Hidden Gems (45 / 25 / 15 / 15)',
+        ppLabel: 'Crowdfunding Bias Control (Ibrahim & Chen Power Prior)',
+        ppOn: '✓ Power Prior ON (Recommended)',
+        ppOff: 'Power Prior OFF (Unadjusted)',
+        filterLabel: 'Filter:',
+        fAll: 'All (30)',
+        fTop10: 'TOP 10',
+        fPareto: '★ Pareto Optimal',
+        fTorishiki: 'Torishiki / Torisawa',
+        fSouten: 'Souten / Torie',
+        fUnder9k: '≤ ¥9,000',
+        fNew: '2024–26 Openings',
+        fAuthor: "Author's Radar",
+        radarTitle: '6-Axis Hexagon Capability Comparison Studio',
+        radarSub: 'Instantly see why the #1 pure-craft shop (#8 Nakamura) ranks differently from the #1 overall discovery pick (#1 Kurosaki). Overlay any two counters.',
+        radarPill: '6-AXIS CAPABILITY RADAR',
+        cmpP1: '👑 #1 Kurosaki vs 🏆 #1 Craft Nakamura',
+        cmpP2: '🧪 Power Prior: Toriou vs Major',
+        cmpP3: '🎯 2027 Targets: Shuka vs Enma',
+        cmpP4: '⭐ Pedigree Clash: Nishiki vs Takahashi',
+        lblStoreA: 'Counter A (Gold)',
+        lblStoreB: 'Counter B (Vermilion Dashed)',
+        axesLabels: ['Recent EB', 'Lineage & Craft', 'Google EB', 'Hidden Gem α', 'Bookability', 'Course Value'],
+        axesShort: ['EB', 'Craft', 'GM', 'Gem α', 'Book', 'Value'],
+        mapTitle: '30-Counter Position Map (Click any dot to inspect)',
+        mapSub: 'X-axis shows headline Tabelog score. Upper-left counters deliver top real-world satisfaction before the headline score catches up.',
+        ymodeScore: 'Y: Overall Score',
+        ymodeQuality: 'Y: Pure Craft Axis',
+        ymodeEb: 'Y: Recent EB 4.0+%',
+        mapAxisX: 'Headline Tabelog Score (Left = Undiscovered · Right = Famous)',
+        mapAxisYScore: 'Composite Overall Score',
+        mapAxisYQuality: 'Pure Craft Quality Axis (EB + Lineage + GM)',
+        mapAxisYEb: 'Tabelog Recent 4.0+ Rate (EB %)',
+        mapLegend: `<span><span class="dot" style="background:var(--gold)"></span>Top 10 (Double ring = ★Pareto)</span><span><span class="dot" style="background:var(--vermilion)"></span>Author's #1 Pick (Craft #1)</span><span><span class="dot" style="background:var(--small)"></span>Power Prior Adjusted</span><span><span class="dot" style="background:var(--mid)"></span>Rank #11–30</span>`,
+        cliffLabel: (g) => `Top 10 Cliff (+${g.toFixed(2)} pt)`,
+        cardsTitle: 'Counter Capability Profiles (Mini 6-Axis Hexagons)',
+        cardsSub: 'Spot Craft-heavy, Hidden-Gem, and All-Rounder shapes at a glance. Tap any card to inspect.',
+        expandBtn: (n) => `Show remaining ${n} counter cards`,
+        collapseBtn: 'Collapse back to Top 10 cards',
+        tableTitle: 'Full 30-Counter Ranking & Data Table',
+        scrollHint: '↔ Scroll horizontally',
+        rowCount: (n) => `Showing ${n} / 30 counters`,
+        thead: ['Rank', 'Counter / Area', 'Score', 'Craft Axis', 'Recent 4.0+ (EB)', 'Google Maps (EB)', 'Tabelog', 'Gem α / Book', 'Course Price', '10k MC / Flags'],
+        tagTop10: 'TOP 10',
+        tagPareto: '★ Pareto',
+        tagCfEarly: 'Power Prior δ=0.25',
+        tagCfMature: 'Power Prior δ=0.55',
+        tagFiltered: 'Detail-Filtered',
+        detailScore: 'Overall Score',
+        detailQuality: 'Craft Axis (Rank / 30)',
+        detailMc: '10k MC Top-10 Stability',
+        detailPpDelta: (onR, offR) => offR === onR ? `Unadjusted #${offR} (unchanged)` : `Unadjusted #${offR} → Adjusted #${onR}`,
+        setA: 'Set as Compare A',
+        setB: 'Set as Compare B',
+        kvLineage: 'Lineage & Training',
+        kvBird: 'Featured Breeds',
+        kvCourse: 'Target Course',
+        kvPrice: 'Course Price (incl. tax/svc)',
+        kvTb: 'Tabelog (Headline / Recent 20)',
+        kvGm: 'Google Maps (Live / EB)',
+        kvBook: 'Booking Access',
+        kvOpen: 'Opened / Relocated',
+        takeawayFn: (a, b) => {
+          const diffQ = Math.abs(a.qualityAxis - b.qualityAxis).toFixed(1);
+          const diffA = Math.abs(a.axes.alpha - b.axes.alpha).toFixed(1);
+          const diffB = Math.abs(a.axes.book - b.axes.book).toFixed(1);
+          const qWin = a.qualityAxis >= b.qualityAxis ? a.shortEn : b.shortEn;
+          const aWin = a.axes.alpha >= b.axes.alpha ? a.shortEn : b.shortEn;
+          return `<strong>📊 Comparison Insight:</strong> <strong>${qWin}</strong> leads on Pure Craft Quality (+${diffQ} pt), while <strong>${aWin}</strong> leads on Hidden-Gem Upside α (+${diffA} pt), with a ${diffB} pt spread in Bookability. Overlaying hexagons reveals the exact trade-off between established craft masters and undiscovered gems.`;
+        },
+        methodLeft: `
+          <h2 class="serif" style="margin:0 0 8px;font-size:15.5px;">📐 Statistical Model (Double Empirical Bayes × Power Prior)</h2>
+          <p style="margin:0 0 8px;font-size:12.5px;color:var(--muted);">Combines five statistical safeguards to surface high-craft counters before headline scores fully price them in.</p>
+          <div class="formula mono">
+            p̂ = (δ·k + 5·p₀) / (δ·n + 5)  [p₀ = 396/600 = 66.0%]<br/>
+            ĝ = (δ·N·g + 30·g₀) / (δ·N + 30)  [g₀ = ${G0.toFixed(3)}, N = 3,293]<br/>
+            α = [ (Z(p̂) + Z(ĝ))/2 − Z(Tabelog) ] × √δ
+          </div>
+          <ul style="margin:8px 0 0;padding-left:18px;font-size:12.3px;color:var(--muted);display:grid;gap:5px;">
+            <li><strong>Double Empirical Bayes:</strong> Shrinks both recent Tabelog 4.0+ ratios and full Google Maps ratings toward empirical priors.</li>
+            <li><strong>Power Prior (Ibrahim &amp; Chen, 2000):</strong> Conservatively discounts effective sample weight for crowdfunding cohorts (Toriou δ=0.25, Major δ=0.55) to avoid self-selection and founder-perk bias.</li>
+            <li><strong>Berkson-Safe Divergence α:</strong> Measures cross-platform quality surplus vs. headline Tabelog score without double-counting Tabelog in the base score.</li>
+          </ul>
+        `,
+        methodRight: `
+          <h2 class="serif" style="margin:0 0 8px;font-size:15.5px;">🛡️ Robustness, Review-Detail Filtering &amp; Series #3</h2>
+          <ul style="margin:0;padding-left:18px;font-size:12.3px;color:var(--muted);display:grid;gap:6px;">
+            <li><strong>Weight-Free Pareto Frontier (★ 6 Shops):</strong> Non-dominated counters across Craft, Hidden-Gem α, and Bookability. All 6 Pareto-optimal counters out of 30 sit cleanly inside the Top 10.</li>
+            <li><strong>10,000-Trial Dirichlet Monte Carlo:</strong> Perturbs weights by ~±20% around the standard profile; Top-10 retention stays 86.7–100.0% vs. 0.0–15.8% for #11–30.</li>
+            <li><strong>Review-Detail Filtering:</strong> Yakitori Midori reflects substantive visit-based reviews (12/20) excluding ultra-short low-detail posts. <strong>Starting in Series #3, reviewer track-record &amp; detail weighting will be built in from day one.</strong></li>
+            <li><strong>Disclaimer:</strong> Personal exploratory analysis. Recent 4.0+ rates are unweighted counts of the latest 20 reviews and differ from Tabelog's proprietary weighted score. Zero Ikkyu scores are used.</li>
+          </ul>
+        `,
+        ctaHtml: `
+          <div>
+            <div class="serif" style="font-size:16px;font-weight:700;margin-bottom:3px;">Which Tokyo dining genre should we analyze next?</div>
+            <div style="font-size:12.5px;color:var(--muted);">Yakiniku, Italian, Chinese, Tempura, Ramen? Drop your request in the comments on Instagram (@hiro__log)!</div>
+          </div>
+          <div class="cta-actions">
+            <a class="cta-btn cta-btn-outline" href="https://hiro-log.github.io/tokyo-sushi-lunch-ranking/?lang=en" target="_blank" rel="noopener">🍣 Explore Series #1: Sushi Lunch TOP 20</a>
+            <a class="cta-btn" href="https://www.instagram.com/hiro__log/" target="_blank" rel="noopener">📸 Request Next Genre on @hiro__log</a>
+          </div>
+        `,
+        footer: '© 2026 @hiro__log (Foodie Data Analyst @GAFA) | Exploratory Personal Data Analysis (Audited Dec 2026)'
+      }
+    };
+
+    const t = () => DICT[state.lang];
+    const sf = (obj, jp, en) => state.lang === 'en' ? obj[en] : obj[jp];
+    const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
+
+    function zscores(arr) {
+      const mu = arr.reduce((a, b) => a + b, 0) / arr.length;
+      const sd = Math.sqrt(arr.reduce((a, b) => a + (b - mu) ** 2, 0) / arr.length) || 1;
+      return arr.map(v => (v - mu) / sd);
+    }
+
+    function computeDataset(usePowerPrior, presetKey) {
+      const w = PRESETS[presetKey];
+      const base = RAW_SHOPS.map(s => {
+        const d = usePowerPrior ? s.delta : 1.0;
+        const ebTb = (d * s.k + M_T * P0) / (d * s.n + M_T);
+        const ebGm = (d * s.googleCount * s.google + M_G * G0) / (d * s.googleCount + M_G);
+        return { ...s, effDelta: d, ebTb, ebGm };
+      });
+      const zEb = zscores(base.map(x => x.ebTb));
+      const zGm = zscores(base.map(x => x.ebGm));
+      const zTb = zscores(base.map(x => x.tabelog));
+
+      const scored = base.map((s, i) => {
+        const rawDiv = 0.5 * (zEb[i] + zGm[i]) - zTb[i];
+        const effDiv = rawDiv * (s.effDelta < 1.0 ? Math.sqrt(s.effDelta) : 1.0);
+        const axEb = s.ebTb * 100.0;
+        const axCraft = clamp(45.0 + (s.A - 20.0) / 10.0 * 55.0);
+        const axGm = clamp(25.0 + (s.ebGm - 3.75) / 1.10 * 75.0);
+        const axAlpha = clamp(55.0 + effDiv * 11.5, 35.0, 100.0);
+        const axBook = clamp(45.0 + (s.D - 12.0) / 8.0 * 55.0);
+        const axVal = clamp(50.0 + (12000.0 - s.priceMin) / 6000.0 * 40.0 + (s.C - 20.0) * 2.0);
+        const qDenom = w.eb + w.craft + w.gm;
+        const qualityAxis = (w.eb * axEb + w.craft * axCraft + w.gm * axGm) / qDenom;
+        const score = w.eb * axEb + w.craft * axCraft + w.gm * axGm + w.alpha * axAlpha + w.book * axBook + w.val * axVal;
+        return {
+          ...s,
+          ebPct: Math.round(axEb * 10) / 10,
+          gmEb: Math.round(s.ebGm * 100) / 100,
+          effDiv: Math.round(effDiv * 100) / 100,
+          axesRaw: { eb: axEb, craft: axCraft, gm: axGm, alpha: axAlpha, book: axBook, val: axVal },
+          axes: {
+            eb: Math.round(axEb * 10) / 10,
+            craft: Math.round(axCraft * 10) / 10,
+            gm: Math.round(axGm * 10) / 10,
+            alpha: Math.round(axAlpha * 10) / 10,
+            book: Math.round(axBook * 10) / 10,
+            val: Math.round(axVal * 10) / 10
+          },
+          qualityAxisRaw: qualityAxis,
+          qualityAxis: Math.round(qualityAxis * 10) / 10,
+          scoreRaw: score,
+          score: Math.round(score * 100) / 100
+        };
+      });
+
+      // Pareto on 3 priority pillars (Quality, Hidden-Gem Alpha, Bookability)
+      scored.forEach((a, i) => {
+        const dominated = scored.some((b, j) =>
+          i !== j &&
+          b.qualityAxisRaw >= a.qualityAxisRaw &&
+          b.axesRaw.alpha >= a.axesRaw.alpha &&
+          b.axesRaw.book >= a.axesRaw.book &&
+          (b.qualityAxisRaw > a.qualityAxisRaw || b.axesRaw.alpha > a.axesRaw.alpha || b.axesRaw.book > a.axesRaw.book)
+        );
+        a.pareto = !dominated;
+      });
+
+      // Quality rank
+      const qSorted = [...scored].sort((a, b) => b.qualityAxisRaw - a.qualityAxisRaw);
+      const qRankMap = Object.fromEntries(qSorted.map((x, idx) => [x.id, idx + 1]));
+
+      scored.sort((a, b) => (b.scoreRaw - a.scoreRaw) || (b.qualityAxisRaw - a.qualityAxisRaw));
+      scored.forEach((x, idx) => {
+        x.rank = idx + 1;
+        x.isTop10 = idx < 10;
+        x.qualityRank = qRankMap[x.id];
+      });
+      return scored;
+    }
+
+    function applyFilter(items) {
+      switch (state.filter) {
+        case 'top10': return items.filter(s => s.isTop10);
+        case 'pareto': return items.filter(s => s.pareto);
+        case 'torishiki': return items.filter(s => s.lineageGroup === '鳥しき・鳥さわ系');
+        case 'souten': return items.filter(s => s.lineageGroup === '蒼天・鳥恵系');
+        case 'under9k': return items.filter(s => s.priceMin <= 9000);
+        case 'newopen': return items.filter(s => /^202[456]/.test(s.openYr));
+        case 'author': return items.filter(s => !!s.authorTag);
+        default: return items;
+      }
+    }
+
+    function hexPoint(cx, cy, r, idx) {
+      const ang = -Math.PI / 2 + idx * (Math.PI / 3);
+      return [cx + r * Math.cos(ang), cy + r * Math.sin(ang)];
+    }
+
+    function polyPoints(cx, cy, maxR, axes) {
+      const vals = [axes.eb, axes.craft, axes.gm, axes.alpha, axes.book, axes.val];
+      return vals.map((v, i) => {
+        const [x, y] = hexPoint(cx, cy, (clamp(v, 0, 100) / 100) * maxR, i);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+    }
+
+    function renderMiniRadarSvg(axes, isPick) {
+      const cx = 56, cy = 50, R = 34;
+      const labels = t().axesShort;
+      const strokeCol = isPick ? 'var(--vermilion)' : 'var(--gold)';
+      let out = '';
+      [0.33, 0.66, 1.0].forEach(f => {
+        const pts = [0,1,2,3,4,5].map(i => hexPoint(cx, cy, R * f, i).map(n => n.toFixed(1)).join(',')).join(' ');
+        out += `<polygon points="${pts}" fill="none" stroke="var(--border)" stroke-width="0.9" />`;
+      });
+      [0,1,2,3,4,5].forEach(i => {
+        const [x, y] = hexPoint(cx, cy, R, i);
+        out += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-width="0.8" />`;
+        const [lx, ly] = hexPoint(cx, cy, R + 11, i);
+        out += `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="middle" font-size="7.5" fill="var(--muted)">${labels[i]}</text>`;
+      });
+      out += `<polygon points="${polyPoints(cx, cy, R, axes)}" fill="${strokeCol}" fill-opacity="0.24" stroke="${strokeCol}" stroke-width="2" />`;
+      return `<svg viewBox="0 0 112 102" style="width:100%;height:auto;display:block;">${out}</svg>`;
+    }
+
+    function renderComparisonStudio(ranked) {
+      const L = t();
+      const selA = document.getElementById('sel-a');
+      const selB = document.getElementById('sel-b');
+      const opts = ranked.map(s => `<option value="${s.id}">#${s.rank} ${sf(s, 'name', 'nameEn')} (${sf(s, 'area', 'areaEn')} · ${s.score.toFixed(1)})</option>`).join('');
+      selA.innerHTML = opts;
+      selB.innerHTML = opts;
+      selA.value = state.cmpA;
+      selB.value = state.cmpB;
+
+      const a = ranked.find(s => s.id === state.cmpA) || ranked[0];
+      const b = ranked.find(s => s.id === state.cmpB) || ranked[7];
+
+      // Main overlay SVG
+      const cx = 210, cy = 186, R = 122;
+      let svg = '';
+      [25, 50, 75, 100].forEach(pct => {
+        const r = R * (pct / 100);
+        const pts = [0,1,2,3,4,5].map(i => hexPoint(cx, cy, r, i).map(n => n.toFixed(1)).join(',')).join(' ');
+        svg += `<polygon points="${pts}" fill="none" stroke="var(--border)" stroke-width="${pct === 100 ? 1.3 : 1}" stroke-dasharray="${pct === 50 ? '3,3' : ''}" />`;
+        svg += `<text x="${cx + 4}" y="${(cy - r + 11).toFixed(1)}" font-size="9.5" fill="var(--muted)">${pct}</text>`;
+      });
+      [0,1,2,3,4,5].forEach(i => {
+        const [x, y] = hexPoint(cx, cy, R, i);
+        svg += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-width="1" />`;
+        const [lx, ly] = hexPoint(cx, cy, R + 24, i);
+        const anchor = i === 0 || i === 3 ? 'middle' : (i === 1 || i === 2 ? 'start' : 'end');
+        const xAdj = i === 1 || i === 2 ? lx - 8 : (i === 4 || i === 5 ? lx + 8 : lx);
+        svg += `<text x="${xAdj.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="${anchor}" font-size="11.5" font-weight="700" fill="var(--fg)">${L.axesLabels[i]}</text>`;
+      });
+
+      // Polygon A (Gold)
+      svg += `<polygon points="${polyPoints(cx, cy, R, a.axes)}" fill="var(--gold)" fill-opacity="0.24" stroke="var(--gold)" stroke-width="2.6" />`;
+      // Polygon B (Vermilion dashed)
+      svg += `<polygon points="${polyPoints(cx, cy, R, b.axes)}" fill="var(--vermilion)" fill-opacity="0.18" stroke="var(--vermilion)" stroke-width="2.6" stroke-dasharray="6,3" />`;
+
+      // Vertex dots
+      const keys = ['eb', 'craft', 'gm', 'alpha', 'book', 'val'];
+      keys.forEach((k, i) => {
+        const [ax, ay] = hexPoint(cx, cy, (a.axes[k] / 100) * R, i);
+        const [bx, by] = hexPoint(cx, cy, (b.axes[k] / 100) * R, i);
+        svg += `<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="4" fill="var(--gold)" stroke="var(--bg-elev)" stroke-width="1.5" />`;
+        svg += `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="4" fill="var(--vermilion)" stroke="var(--bg-elev)" stroke-width="1.5" />`;
+      });
+
+      // Compact bottom legend inside SVG
+      svg += `<rect x="26" y="344" width="12" height="12" rx="3" fill="var(--gold)" fill-opacity="0.85" />`;
+      svg += `<text x="44" y="354" font-size="11.5" font-weight="700" fill="var(--fg)">#${a.rank} ${sf(a,'short','shortEn')} (${a.score.toFixed(2)})</text>`;
+      svg += `<rect x="220" y="344" width="12" height="12" rx="3" fill="var(--vermilion)" fill-opacity="0.85" />`;
+      svg += `<text x="238" y="354" font-size="11.5" font-weight="700" fill="var(--fg)">#${b.rank} ${sf(b,'short','shortEn')} (${b.score.toFixed(2)})</text>`;
+      document.getElementById('radar-main').innerHTML = svg;
+
+      // Right breakdown bars
+      const brk = document.getElementById('cmp-breakdown');
+      brk.innerHTML = keys.map((k, i) => {
+        const va = a.axes[k], vb = b.axes[k];
+        const diff = va - vb;
+        const diffStr = diff > 0 ? `+${diff.toFixed(1)} (${sf(a,'short','shortEn')})` : diff < 0 ? `+${Math.abs(diff).toFixed(1)} (${sf(b,'short','shortEn')})` : '±0.0';
+        const diffCol = diff > 0 ? 'var(--gold)' : diff < 0 ? 'var(--vermilion)' : 'var(--muted)';
+        return `
+          <div class="cmp-row">
+            <div class="cmp-row-head">
+              <strong>${L.axesLabels[i]}</strong>
+              <span class="mono" style="font-size:11px;font-weight:700;color:${diffCol};">${diffStr}</span>
+            </div>
+            <div class="cmp-bars">
+              <div class="cmp-bar-line">
+                <span class="mono" style="color:var(--gold);font-weight:700;">${va.toFixed(1)}</span>
+                <div class="cmp-track"><div class="cmp-fill" style="width:${va}%;background:var(--gold);"></div></div>
+              </div>
+              <div class="cmp-bar-line">
+                <span class="mono" style="color:var(--vermilion);font-weight:700;">${vb.toFixed(1)}</span>
+                <div class="cmp-track"><div class="cmp-fill" style="width:${vb}%;background:var(--vermilion);"></div></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('cmp-takeaway').innerHTML = L.takeawayFn(a, b);
+    }
+
+    function renderScatter(ranked, visible) {
+      const L = t();
+      const svg = document.getElementById('scatter');
+      const visSet = new Set(visible.map(x => x.id));
+      const W = 600, H = 410, padL = 52, padR = 24, padT = 24, padB = 46;
+      const xMin = 3.04, xMax = 3.80;
+      const yKey = state.ymode === 'score' ? 'score' : (state.ymode === 'quality' ? 'qualityAxis' : 'ebPct');
+      const yVals = ranked.map(s => s[yKey]);
+      const yMin = state.ymode === 'eb' ? 32 : Math.floor(Math.min(...yVals) - 3);
+      const yMax = state.ymode === 'eb' ? 92 : Math.ceil(Math.max(...yVals) + 3);
+      const sx = v => padL + ((v - xMin) / (xMax - xMin)) * (W - padL - padR);
+      const sy = v => padT + ((yMax - v) / (yMax - yMin)) * (H - padT - padB);
+
+      let out = '';
+      // Sweet spot upper-left hidden gem shading
+      const hx1 = sx(3.06), hx2 = sx(3.62), hy1 = sy(yMax - 0.5), hy2 = sy(state.ymode === 'eb' ? 68 : 74);
+      out += `<rect x="${hx1}" y="${hy1}" width="${hx2 - hx1}" height="${Math.max(20, hy2 - hy1)}" fill="var(--gold)" fill-opacity="0.08" stroke="var(--gold)" stroke-opacity="0.3" stroke-dasharray="4,4" rx="8" />`;
+      out += `<text x="${hx1 + 8}" y="${hy1 + 17}" font-size="11" font-weight="700" fill="var(--gold)">${state.lang === 'en' ? 'Hidden-Gem Discovery Zone' : '穴場実力ゾーン（総合点控えめ×高実力）'}</text>`;
+
+      // Horizontal grid
+      const yStep = state.ymode === 'eb' ? 15 : 5;
+      for (let yv = Math.ceil(yMin / yStep) * yStep; yv <= yMax; yv += yStep) {
+        const y = sy(yv);
+        out += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3,3" />`;
+        out += `<text x="${padL - 7}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${yv}${state.ymode === 'eb' ? '%' : ''}</text>`;
+      }
+      // Vertical grid
+      [3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8].forEach(xv => {
+        const x = sx(xv);
+        out += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${H - padB}" stroke="var(--border)" stroke-dasharray="3,3" />`;
+        out += `<text x="${x}" y="${H - padB + 17}" text-anchor="middle" font-size="11" fill="var(--muted)">${xv.toFixed(1)}</text>`;
+      });
+
+      // Cliff dashed line for Score mode
+      if (state.ymode === 'score' && ranked.length >= 11) {
+        const midY = (ranked[9].score + ranked[10].score) / 2;
+        const gap = ranked[9].score - ranked[10].score;
+        const cyLine = sy(midY);
+        out += `<line x1="${padL}" y1="${cyLine}" x2="${W - padR}" y2="${cyLine}" stroke="var(--vermilion)" stroke-opacity="0.65" stroke-dasharray="6,4" stroke-width="1.6" />`;
+        out += `<text x="${W - padR - 4}" y="${cyLine - 5}" text-anchor="end" font-size="11" font-weight="700" fill="var(--vermilion)">${L.cliffLabel(gap)}</text>`;
+      }
+
+      // Axes
+      out += `<line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="var(--muted)" stroke-opacity="0.5" />`;
+      out += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="var(--muted)" stroke-opacity="0.5" />`;
+      out += `<text x="${(padL + W - padR) / 2}" y="${H - 8}" text-anchor="middle" font-size="11.5" fill="var(--muted)">${L.mapAxisX}</text>`;
+      const yLbl = state.ymode === 'score' ? L.mapAxisYScore : (state.ymode === 'quality' ? L.mapAxisYQuality : L.mapAxisYEb);
+      out += `<text x="14" y="${(padT + H - padB) / 2}" text-anchor="middle" font-size="11.5" fill="var(--muted)" transform="rotate(-90 14 ${(padT + H - padB) / 2})">${yLbl}</text>`;
+
+      // Label placement offsets to keep all Top 10 and key stores crisp & non-overlapping
+      const offsets = {
+        kurosaki: [10, 4], major: [10, -5], shuka: [-10, -5], enma: [10, -5],
+        fujita: [10, 12], kita: [-10, -7], toriou: [10, 4], nakamura: [-10, -8],
+        nishiki: [-10, 14], midori: [10, 4], renka: [-10, 14], sanka: [-10, -6],
+        kawashima: [-10, 14], torie: [-10, 13], takahashi: [-10, 4], takesan: [10, 4],
+        kuniyoshi: [-10, 4], um: [-10, -7], bless: [-10, 4], imai: [-10, 14],
+        katsuharu: [-10, 4], torigo: [-10, 14], iyasaka: [10, 4], taki: [10, 4],
+        shizugo: [10, 4], souten: [-10, -6], hirano: [-10, 14], sasaya: [-10, 4],
+        touge: [-10, 14], birdcourt: [-10, 4]
+      };
+
+      // Draw non-top10 first, then top10 on top
+      const drawOrder = [...ranked].sort((a, b) => (a.isTop10 ? 1 : 0) - (b.isTop10 ? 1 : 0));
+      drawOrder.forEach(s => {
+        const cx = sx(s.tabelog);
+        const cy = sy(s[yKey]);
+        const active = visSet.has(s.id);
+        const sel = s.id === state.selectedId;
+        const isPick = s.authorTag && s.authorTag.status === 'favorite';
+        const isCf = s.delta < 1.0 && state.powerPrior;
+        const fill = isPick ? 'var(--vermilion)' : (isCf ? 'var(--small)' : (s.isTop10 ? 'var(--gold)' : 'var(--mid)'));
+        const r = sel ? 9.5 : (s.isTop10 ? 7.2 : 5.2);
+        const op = active ? 0.96 : 0.14;
+        const [dx, dy] = offsets[s.id] || [10, 4];
+        const anchor = dx < 0 ? 'end' : 'start';
+        const lbl = sf(s, 'short', 'shortEn');
+
+        out += `<g class="pt" data-id="${s.id}" style="cursor:pointer" opacity="${op}">`;
+        if (s.pareto) {
+          out += `<circle cx="${cx}" cy="${cy}" r="${r + 3.4}" fill="none" stroke="${isPick ? 'var(--vermilion)' : 'var(--gold)'}" stroke-width="1.6" stroke-opacity="0.85" />`;
+        }
+        if (sel) {
+          out += `<circle cx="${cx}" cy="${cy}" r="${r + 6.2}" fill="none" stroke="var(--fg)" stroke-width="1.8" stroke-dasharray="3,2" />`;
+        }
+        out += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="var(--bg-elev)" stroke-width="1.5" />`;
+        if (active && (s.isTop10 || sel || visible.length <= 14)) {
+          out += `<text x="${cx + dx}" y="${cy + dy}" text-anchor="${anchor}" font-size="${s.isTop10 || sel ? 11.8 : 10.2}" font-weight="${s.isTop10 || sel ? 700 : 500}" fill="var(--fg)">${s.isTop10 ? '#' + s.rank + ' ' : ''}${lbl}</text>`;
+        }
+        out += `</g>`;
+      });
+
+      svg.innerHTML = out;
+      svg.querySelectorAll('.pt').forEach(el => {
+        el.addEventListener('click', () => {
+          state.selectedId = el.getAttribute('data-id');
+          renderAll();
+        });
+      });
+    }
+
+    function renderAuthorTagHtml(s) {
+      if (!s.authorTag) return '';
+      const cls = s.authorTag.status === 'favorite' ? 'tag-pick' : (s.authorTag.status === 'visited' ? 'tag-visit' : 'tag-next');
+      const txt = state.lang === 'en' ? s.authorTag.en : s.authorTag.jp;
+      return `<span class="tag ${cls}">${txt}</span>`;
+    }
+
+    function renderDetail(shop, offRankMap) {
+      const L = t();
+      const box = document.getElementById('detail-box');
+      const isPick = shop.authorTag && shop.authorTag.status === 'favorite';
+      const offR = offRankMap[shop.id];
+      const cfBadge = shop.delta < 1.0
+        ? `<span class="tag tag-cf">${shop.delta <= 0.3 ? L.tagCfEarly : L.tagCfMature}</span>`
+        : '';
+      const filtBadge = shop.isReviewFiltered ? `<span class="tag tag-muted">${L.tagFiltered}</span>` : '';
+
+      box.innerHTML = `
+        <div>
+          <div class="detail-rank-row">
+            <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
+              <span class="rank-badge mono">#${shop.rank}${shop.isTop10 ? ' · ' + L.tagTop10 : ''}</span>
+              ${shop.pareto ? `<span class="tag tag-pareto">${L.tagPareto}</span>` : ''}
+              ${cfBadge}${filtBadge}
+            </div>
+            <span class="mono" style="font-size:11px;color:var(--muted);">${L.detailPpDelta(shop.rank, offR)}</span>
+          </div>
+          <div class="detail-top-flex" style="margin-top:8px;">
+            <div>
+              <h3 class="detail-title serif">${sf(shop, 'name', 'nameEn')}</h3>
+              <p class="detail-sub">${sf(shop, 'area', 'areaEn')}（${sf(shop, 'ward', 'wardEn')}） · ${sf(shop, 'openYr', 'openEn')}</p>
+              <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px;">${renderAuthorTagHtml(shop)}</div>
+            </div>
+            <div style="width:124px;margin-left:auto;">${renderMiniRadarSvg(shop.axes, isPick)}</div>
+          </div>
+        </div>
+
+        <div class="stat-pair">
+          <div class="stat-tile">
+            <div class="k">${L.detailScore}</div>
+            <div class="v mono" style="color:var(--gold);">${shop.score.toFixed(2)}</div>
+          </div>
+          <div class="stat-tile">
+            <div class="k">${L.detailQuality}</div>
+            <div class="v mono" style="color:${shop.qualityRank <= 3 ? 'var(--vermilion)' : 'var(--fg)'};">${shop.qualityAxis.toFixed(1)} <span style="font-size:12px;font-weight:700;">(Q#${shop.qualityRank})</span></div>
+          </div>
+        </div>
+
+        <div class="kv-list">
+          <div class="kv"><span style="color:var(--muted)">${L.kvTb}</span><strong class="mono">${shop.tabelog.toFixed(2)} / ${shop.k}/${shop.n} (EB ${shop.ebPct.toFixed(1)}%)</strong></div>
+          <div class="kv"><span style="color:var(--muted)">${L.kvGm}</span><strong class="mono">${shop.google.toFixed(1)} (${shop.googleCount}) → EB ${shop.gmEb.toFixed(2)}</strong></div>
+          <div class="kv"><span style="color:var(--muted)">${L.detailMc}</span><strong class="mono">${shop.mcP10.toFixed(1)}%</strong></div>
+          <div class="kv"><span style="color:var(--muted)">${L.kvLineage}</span><span>${sf(shop, 'lineage', 'lineageEn')}</span></div>
+          <div class="kv"><span style="color:var(--muted)">${L.kvBird}</span><span>${sf(shop, 'bird', 'birdEn')}</span></div>
+          <div class="kv"><span style="color:var(--muted)">${L.kvPrice}</span><span class="mono">${sf(shop, 'priceNote', 'priceNoteEn')}</span></div>
+          <div class="kv"><span style="color:var(--muted)">${L.kvBook}</span><span>${sf(shop, 'booking', 'bookingEn')}</span></div>
+        </div>
+
+        <p class="detail-note">${sf(shop, 'noteJp', 'noteEn')}</p>
+
+        <div class="detail-actions">
+          <button class="btn" type="button" id="btn-set-a">${L.setA}</button>
+          <button class="btn" type="button" id="btn-set-b">${L.setB}</button>
+        </div>
+      `;
+
+      document.getElementById('btn-set-a').addEventListener('click', () => {
+        state.cmpA = shop.id;
+        renderAll();
+        document.getElementById('radar-studio').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      document.getElementById('btn-set-b').addEventListener('click', () => {
+        state.cmpB = shop.id;
+        renderAll();
+        document.getElementById('radar-studio').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+
+    function renderCards(visible) {
+      const L = t();
+      const grid = document.getElementById('store-cards');
+      const expandWrap = document.getElementById('expand-wrap');
+      const limit = (state.filter === 'all' && !state.showAllCards) ? 10 : visible.length;
+      const shown = visible.slice(0, limit);
+      document.getElementById('cards-count').textContent = `${shown.length} / ${visible.length}`;
+
+      grid.innerHTML = shown.map(s => {
+        const isPick = s.authorTag && s.authorTag.status === 'favorite';
+        const sel = s.id === state.selectedId ? 'selected' : '';
+        const cfTag = s.delta < 1.0 ? `<span class="tag tag-cf">δ=${s.delta}</span>` : '';
+        return `
+          <div class="store-card ${sel} ${isPick ? 'is-pick' : ''}" data-id="${s.id}">
+            <div class="sc-main">
+              <div class="sc-head">
+                <span class="mono" style="font-weight:800;color:${s.isTop10 ? 'var(--gold)' : 'var(--muted)'};">#${s.rank}</span>
+                <span class="sc-name serif">${sf(s, 'name', 'nameEn')}</span>
+              </div>
+              <div class="sc-meta">${sf(s, 'area', 'areaEn')} · ¥${s.priceMin.toLocaleString()}〜 · ${sf(s, 'lineageGroup', 'lineageGroupEn')}</div>
+              <div class="sc-metrics mono">
+                <span><strong>${s.score.toFixed(2)}</strong> pt</span>
+                <span>Q:<strong>${s.qualityAxis.toFixed(1)}</strong>(#${s.qualityRank})</span>
+                <span>EB:${s.ebPct.toFixed(0)}%</span>
+                <span>GM:${s.google.toFixed(1)}(${s.googleCount})</span>
+              </div>
+              <div class="sc-badges">
+                ${s.pareto ? `<span class="tag tag-pareto">${L.tagPareto}</span>` : ''}
+                ${renderAuthorTagHtml(s)}
+                ${cfTag}
+                ${s.isReviewFiltered ? `<span class="tag tag-muted">${L.tagFiltered}</span>` : ''}
+              </div>
+            </div>
+            <div class="sc-radar">${renderMiniRadarSvg(s.axes, isPick)}</div>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.store-card').forEach(card => {
+        card.addEventListener('click', () => {
+          state.selectedId = card.getAttribute('data-id');
+          renderAll();
+          document.getElementById('detail-box').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+      });
+
+      if (state.filter === 'all' && visible.length > 10) {
+        expandWrap.innerHTML = `<button class="btn" type="button" id="toggle-cards-btn">${state.showAllCards ? L.collapseBtn : L.expandBtn(visible.length - 10)}</button>`;
+        document.getElementById('toggle-cards-btn').addEventListener('click', () => {
+          state.showAllCards = !state.showAllCards;
+          renderCards(visible);
+        });
+      } else {
+        expandWrap.innerHTML = '';
+      }
+    }
+
+    function renderTable(visible) {
+      const L = t();
+      document.getElementById('table-thead-row').innerHTML = L.thead.map(h => `<th>${h}</th>`).join('');
+      document.getElementById('row-count').textContent = L.rowCount(visible.length);
+      const tbody = document.getElementById('ranking-tbody');
+
+      tbody.innerHTML = visible.map((s, idx) => {
+        const sel = s.id === state.selectedId ? 'selected' : '';
+        const cliff = (idx > 0 && visible[idx - 1].isTop10 && !s.isTop10) ? 'cliff-row' : '';
+        const barCol = s.ebPct >= 76 ? 'var(--ok)' : (s.ebPct >= 66 ? 'var(--gold)' : (s.ebPct >= 55 ? 'var(--mid)' : 'var(--small)'));
+        const flags = [
+          s.pareto ? `<span class="tag tag-pareto">${L.tagPareto}</span>` : '',
+          s.delta < 1.0 ? `<span class="tag tag-cf">δ=${s.delta}</span>` : '',
+          s.isReviewFiltered ? `<span class="tag tag-muted">${L.tagFiltered}</span>` : ''
+        ].filter(Boolean).join(' ');
+
+        return `
+          <tr class="${sel} ${cliff}" data-id="${s.id}">
+            <td class="mono" style="font-weight:800;">#${s.rank}${s.isTop10 ? ` <span class="tag tag-top10">T10</span>` : ''}</td>
+            <td>
+              <div style="font-weight:700;">${sf(s, 'name', 'nameEn')} ${renderAuthorTagHtml(s)}</div>
+              <div style="font-size:11px;color:var(--muted);">${sf(s, 'area', 'areaEn')} · ${sf(s, 'lineageGroup', 'lineageGroupEn')}</div>
+            </td>
+            <td class="mono" style="font-weight:800;color:${s.isTop10 ? 'var(--gold)' : 'var(--fg)'};">${s.score.toFixed(2)}</td>
+            <td class="mono" style="font-weight:${s.qualityRank <= 3 ? 800 : 600};color:${s.qualityRank === 1 ? 'var(--vermilion)' : 'var(--fg)'};">${s.qualityAxis.toFixed(1)} <span style="font-size:10.5px;color:var(--muted);">(Q#${s.qualityRank})</span></td>
+            <td>
+              <div class="bar-wrap">
+                <span class="mono" style="width:36px;font-weight:600;">${s.k}/${s.n}</span>
+                <div class="bar-bg"><div class="bar-fg" style="width:${Math.round(s.ebPct)}%;background:${barCol};"></div></div>
+                <span class="mono" style="color:var(--muted);">${s.ebPct.toFixed(1)}%</span>
+              </div>
+            </td>
+            <td class="mono">${s.google.toFixed(1)} <span style="color:var(--muted);font-size:11px;">(${s.googleCount}) → ${s.gmEb.toFixed(2)}</span></td>
+            <td class="mono">${s.tabelog.toFixed(2)}</td>
+            <td class="mono">α ${s.axes.alpha.toFixed(1)} / 予 ${s.axes.book.toFixed(1)}</td>
+            <td class="mono">¥${s.priceMin.toLocaleString()}〜</td>
+            <td><span class="mono" style="font-weight:700;">MC ${s.mcP10.toFixed(1)}%</span> ${flags}</td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('tr').forEach(tr => {
+        tr.addEventListener('click', () => {
+          state.selectedId = tr.getAttribute('data-id');
+          renderAll();
+        });
+      });
+    }
+
+    function updateTableScrollCue() {
+      const scroller = document.getElementById('table-scroll');
+      const wrap = document.getElementById('table-scroll-wrap');
+      const hint = document.getElementById('table-scroll-hint');
+      if (!scroller || !wrap || !hint) return;
+      const overflow = scroller.scrollWidth > scroller.clientWidth + 4;
+      const atEnd = scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 4;
+      hint.style.display = overflow ? 'inline-flex' : 'none';
+      wrap.classList.toggle('has-more', overflow && !atEnd);
+    }
+
+    function renderStaticText(ranked, offRanked) {
+      const L = t();
+      document.title = L.pageTitle;
+      document.documentElement.lang = state.lang;
+      document.getElementById('pill-role').textContent = L.pillRole;
+      document.getElementById('pill-budget').textContent = L.pillBudget;
+      document.getElementById('pill-audit').textContent = L.pillAudit;
+      document.getElementById('series1-top-link').textContent = L.series1Link;
+      document.getElementById('lang-toggle').textContent = L.langBtn;
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      document.getElementById('theme-toggle').textContent = isDark ? L.themeLight : L.themeDark;
+      document.getElementById('hero-title').textContent = L.heroTitle;
+      document.getElementById('hero-sub').textContent = L.heroSub;
+      document.getElementById('hero-meta').innerHTML = L.heroMeta;
+      document.getElementById('author-note').innerHTML = L.authorHtml;
+
+      document.getElementById('quick-cmp-btn').addEventListener('click', () => {
+        state.cmpA = 'kurosaki';
+        state.cmpB = 'nakamura';
+        renderAll();
+        document.getElementById('radar-studio').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      // KPIs
+      document.getElementById('kpi1-label').textContent = L.kpi1Label;
+      document.getElementById('kpi1-val').textContent = L.kpi1Val;
+      document.getElementById('kpi1-note').textContent = L.kpi1Note;
+
+      const cliff = ranked[9].score - ranked[10].score;
+      document.getElementById('kpi2-label').textContent = L.kpi2Label;
+      document.getElementById('kpi2-val').textContent = `+${cliff.toFixed(2)} pt`;
+      document.getElementById('kpi2-note').textContent = L.kpi2Note;
+
+      const paretoCnt = ranked.filter(s => s.pareto).length;
+      document.getElementById('kpi3-label').textContent = L.kpi3Label;
+      document.getElementById('kpi3-val').textContent = state.lang === 'en' ? `${paretoCnt} Counters (All Top 10)` : `${paretoCnt}店（全店 TOP 10）`;
+      document.getElementById('kpi3-note').textContent = L.kpi3Note;
+
+      const toriouOn = ranked.find(s => s.id === 'toriou').rank;
+      const toriouOff = offRanked.find(s => s.id === 'toriou').rank;
+      document.getElementById('kpi4-label').textContent = L.kpi4Label;
+      document.getElementById('kpi4-val').textContent = state.powerPrior
+        ? (state.lang === 'en' ? `Toriou #${toriouOff} → #${toriouOn}` : `酉鷹 #${toriouOff} → #${toriouOn}`)
+        : (state.lang === 'en' ? `OFF (Toriou #${toriouOff})` : `OFF（酉鷹 #${toriouOff}）`);
+      document.getElementById('kpi4-note').textContent = state.powerPrior ? L.kpi4NoteOn : L.kpi4NoteOff;
+
+      // Controls
+      document.getElementById('preset-label').textContent = L.presetLabel;
+      document.getElementById('btn-preset-standard').textContent = L.pStd;
+      document.getElementById('btn-preset-craft').textContent = L.pCraft;
+      document.getElementById('btn-preset-value').textContent = L.pVal;
+      document.getElementById('pp-label').textContent = L.ppLabel;
+      document.getElementById('btn-pp-on').textContent = L.ppOn;
+      document.getElementById('btn-pp-off').textContent = L.ppOff;
+
+      document.getElementById('filter-label').textContent = L.filterLabel;
+      document.getElementById('f-all').textContent = L.fAll;
+      document.getElementById('f-top10').textContent = L.fTop10;
+      document.getElementById('f-pareto').textContent = `${L.fPareto} (${paretoCnt})`;
+      document.getElementById('f-torishiki').textContent = L.fTorishiki;
+      document.getElementById('f-souten').textContent = L.fSouten;
+      document.getElementById('f-under9k').textContent = L.fUnder9k;
+      document.getElementById('f-newopen').textContent = L.fNew;
+      document.getElementById('f-author').textContent = L.fAuthor;
+
+      // Sections
+      document.getElementById('radar-title').textContent = L.radarTitle;
+      document.getElementById('radar-sub').textContent = L.radarSub;
+      document.getElementById('radar-pill').textContent = L.radarPill;
+      document.getElementById('cmp-p1').textContent = L.cmpP1;
+      document.getElementById('cmp-p2').textContent = L.cmpP2;
+      document.getElementById('cmp-p3').textContent = L.cmpP3;
+      document.getElementById('cmp-p4').textContent = L.cmpP4;
+      document.getElementById('lbl-store-a').textContent = L.lblStoreA;
+      document.getElementById('lbl-store-b').textContent = L.lblStoreB;
+
+      document.getElementById('map-title').textContent = L.mapTitle;
+      document.getElementById('map-sub').textContent = L.mapSub;
+      document.getElementById('ymode-score').textContent = L.ymodeScore;
+      document.getElementById('ymode-quality').textContent = L.ymodeQuality;
+      document.getElementById('ymode-eb').textContent = L.ymodeEb;
+      document.getElementById('map-legend').innerHTML = L.mapLegend;
+
+      document.getElementById('cards-title').textContent = L.cardsTitle;
+      document.getElementById('cards-sub').textContent = L.cardsSub;
+      document.getElementById('table-title').textContent = L.tableTitle;
+      document.getElementById('table-scroll-hint').textContent = L.scrollHint;
+
+      document.getElementById('method-left').innerHTML = L.methodLeft;
+      document.getElementById('method-right').innerHTML = L.methodRight;
+      document.getElementById('cta-banner').innerHTML = L.ctaHtml;
+      document.getElementById('footer').textContent = L.footer;
+    }
+
+    function renderAll() {
+      const ranked = computeDataset(state.powerPrior, state.preset);
+      const offRanked = computeDataset(false, state.preset);
+      const offRankMap = Object.fromEntries(offRanked.map(x => [x.id, x.rank]));
+      const visible = applyFilter(ranked);
+
+      renderStaticText(ranked, offRanked);
+      renderComparisonStudio(ranked);
+      renderScatter(ranked, visible);
+      const sel = ranked.find(s => s.id === state.selectedId) || ranked[0];
+      renderDetail(sel, offRankMap);
+      renderCards(visible);
+      renderTable(visible);
+      requestAnimationFrame(updateTableScrollCue);
+    }
+
+    // Event bindings
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.preset = btn.getAttribute('data-preset');
+        document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('active', b === btn));
+        renderAll();
+      });
+    });
+    document.querySelectorAll('[data-pp]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.powerPrior = btn.getAttribute('data-pp') === 'on';
+        document.getElementById('btn-pp-on').classList.toggle('ember-active', state.powerPrior);
+        document.getElementById('btn-pp-off').classList.toggle('ember-active', !state.powerPrior);
+        renderAll();
+      });
+    });
+    document.querySelectorAll('[data-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.filter = btn.getAttribute('data-filter');
+        document.querySelectorAll('[data-filter]').forEach(b => b.classList.toggle('active', b === btn));
+        renderAll();
+      });
+    });
+    document.querySelectorAll('[data-ymode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.ymode = btn.getAttribute('data-ymode');
+        document.querySelectorAll('[data-ymode]').forEach(b => b.classList.toggle('active', b === btn));
+        renderAll();
+      });
+    });
+    document.querySelectorAll('[data-cmp]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [a, b] = btn.getAttribute('data-cmp').split(':');
+        state.cmpA = a;
+        state.cmpB = b;
+        document.querySelectorAll('[data-cmp]').forEach(x => x.classList.toggle('active', x === btn));
+        renderAll();
+      });
+    });
+    document.getElementById('sel-a').addEventListener('change', e => {
+      state.cmpA = e.target.value;
+      document.querySelectorAll('[data-cmp]').forEach(x => x.classList.remove('active'));
+      renderAll();
+    });
+    document.getElementById('sel-b').addEventListener('change', e => {
+      state.cmpB = e.target.value;
+      document.querySelectorAll('[data-cmp]').forEach(x => x.classList.remove('active'));
+      renderAll();
+    });
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const root = document.documentElement;
+      root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      renderAll();
+    });
+    document.getElementById('lang-toggle').addEventListener('click', () => {
+      state.lang = state.lang === 'ja' ? 'en' : 'ja';
+      renderAll();
+    });
+    document.getElementById('table-scroll').addEventListener('scroll', updateTableScrollCue, { passive: true });
+    window.addEventListener('resize', updateTableScrollCue);
+
+    renderAll();
+  </script>
+</body>
+</html>
